@@ -5,6 +5,7 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 ## Funções
 
 - Mapa visual das mesas (Interno e Varanda), com arrastar para reposicionar e criar, editar ou apagar mesas
+- Editor de mesas: tamanho, forma, sofá e juntar ou separar mesas
 - Editor da planta embaixo das mesas: ambientes, paredes, portas, janelas, balcões, textos, recortes e imagem de fundo, em formato retangular, arredondado, oval ou triangular
 - Reservas com escolha automática da melhor mesa e bloqueio de conflitos
 - Tempo de ocupação com cronômetro e alerta de reserva próxima
