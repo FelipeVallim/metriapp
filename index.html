@@ -53,6 +53,10 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .fi.win{background:#8cc4e6;color:#13212c;border:1px solid #4f8fb8}.fi.bar3{background:#8a5a34}.fi.room{background:#7b8894;color:#13212c;border-radius:6px}
 .fi.stair{background:repeating-linear-gradient(90deg,#7b8894 0 6px,#a9b4bd 6px 12px);color:#13212c}.fi.stair.vt{background:repeating-linear-gradient(#7b8894 0 6px,#a9b4bd 6px 12px)}
 .fi.plant{border-radius:50%;background:radial-gradient(#5fc48d,#1f7a4d)}.fi.text{background:none;color:var(--tx);font-size:clamp(11px,2.2cqw,17px)}
+div.fi.sh-round{border-radius:clamp(14px,9cqw,70px)}div.fi.sh-oval{border-radius:50%}div.fi.sh-rect{border-radius:4px}.fi.area.sh-oval{align-items:flex-start;justify-content:center;padding-top:8%}.fi.area.sh-round{padding:10px 18px}
+.shp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.shp polygon{vector-effect:non-scaling-stroke}.fi.sh-tri span,.fi.sh-corner span{writing-mode:initial}.fi.area.sh-tri,.fi.area.sh-corner{border:0;padding:0}
+.fi.cut{background:var(--bg);color:var(--mu);border-radius:0}.map.floor .fi.cut:not(.sel){outline:2px dashed var(--mu);outline-offset:-2px}.map.hascut{border-color:transparent;background-clip:padding-box;box-shadow:none}
+.shs{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:4px}.shs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:62px;padding:7px 4px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:600 12px system-ui;cursor:pointer}.shs svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.shs button.on{background:var(--ac);color:var(--hd);border-color:var(--ac)}
 .fbg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .map.floor .fi{pointer-events:auto;cursor:move;overflow:visible}.map.floor .fi:not(.area)::after{content:"";position:absolute;inset:-9px}.map.floor .fi.sel{outline:3px solid #2f6fdc;outline-offset:1px;touch-action:none}
 .map.floor .tb{opacity:.3;pointer-events:none;animation:none}.map.floor.ht .tb{display:none}
@@ -106,7 +110,18 @@ function waitEst(i){const e=D.wl[i],c=D.tables.filter(t=>t.seats>=e.party).map(r
 
 /* ---------- planta do salão (camada abaixo das mesas) ----------
    D.floor: itens {id,k,x,y,w,h,n,c} em % do mapa; D.fbg: imagem de fundo {src,op} */
-const FK={area:['Ambiente',30,30,'Novo ambiente'],wall:['Parede',30,1.8,''],door:['Porta',14,5,'Porta'],win:['Janela',16,2,''],bar3:['Balcão',24,8,'Balcão'],room:['Cômodo',20,16,'Cozinha'],stair:['Escada',16,9,''],plant:['Planta',6,6,''],text:['Texto',20,6,'Texto']};
+const FK={area:['Ambiente',30,30,'Novo ambiente'],wall:['Parede',30,1.8,''],door:['Porta',14,5,'Porta'],win:['Janela',16,2,''],bar3:['Balcão',24,8,'Balcão'],room:['Cômodo',20,16,'Cozinha'],stair:['Escada',16,9,''],plant:['Planta',6,6,''],text:['Texto',20,6,'Texto'],cut:['Recorte',24,24,'']};
+/* formas: i.s = rect|round|oval|tri|corner (vazio = padrão do item); i.d = giros de 90° dos triângulos */
+const FS={rect:'Retângulo',round:'Arredondado',oval:'Oval ou círculo',tri:'Triângulo',corner:'Canto'},FSK=['area','room','cut','bar3','door','stair','plant'];
+const FSI={rect:'<rect x="3" y="5" width="18" height="14"/>',round:'<rect x="3" y="5" width="18" height="14" rx="6"/>',oval:'<ellipse cx="12" cy="12" rx="9.5" ry="7.5"/>',tri:'<path d="M12 4 21 20H3z"/>',corner:'<path d="M4 4v16h16z"/>'};
+const fsh=i=>FSK.includes(i.k)&&FS[i.s]?i.s:i.k==='plant'?'oval':'rect',ftri=i=>['tri','corner'].includes(fsh(i));
+const fpts=i=>{let p=fsh(i)==='tri'?[[50,0],[100,100],[0,100]]:[[0,0],[100,100],[0,100]];for(let n=(i.d||0)%4;n>0;n--)p=p.map(q=>[100-q[1],q[0]]);return p};
+const FDC={area:'#7b889424',room:'#7b8894',bar3:'#8a5a34',door:'var(--ac)',stair:'#7b8894',plant:'#1f7a4d',cut:'var(--bg)'};
+function fsvg(i){if(!ftri(i))return'';const a=i.k==='area',c=i.k==='cut'?'':i.c;return `<svg class="shp" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${fpts(i).map(q=>q.join()).join(' ')}" style="fill:${c?c+(a?'24':''):FDC[i.k]};${a?`stroke:${c?c+'88':'#8888'};stroke-width:2;stroke-dasharray:6 5`:''}"/></svg>`}
+const fcen=i=>{if(!ftri(i))return'';const p=fpts(i);return `style="position:absolute;transform:translate(-50%,-50%);left:${p.reduce((a,q)=>a+q[0],0)/3}%;top:${p.reduce((a,q)=>a+q[1],0)/3}%"`};
+/* o ponto (x,y), em % do mapa, está dentro da forma? */
+function fhit(i,x,y){const u=(x-i.x)/i.w*100,v=(y-i.y)/i.h*100;if(u<0||u>100||v<0||v>100)return false;if(fsh(i)==='oval')return (u-50)**2+(v-50)**2<=2500;if(!ftri(i))return true;
+const p=fpts(i),g=p.map((a,n)=>{const b=p[(n+1)%3];return (b[0]-a[0])*(v-a[1])-(b[1]-a[1])*(u-a[0])});return g.every(z=>z>=0)||g.every(z=>z<=0)}
 const FC=['','#0f4c6b','#1f9d63','#d99a14','#8c2f39','#6a4fa3','#8a5a34','#7b8894','#33414c'],FCN=['Padrão','Azul','Verde','Âmbar','Vinho','Roxo','Madeira','Cinza','Grafite'];
 const floor0=()=>[{id:1,k:'area',x:0,y:0,w:70,h:100,n:'Interno',c:'#0f4c6b'},{id:2,k:'area',x:72,y:0,w:28,h:100,n:'Varanda',c:'#1f9d63'},{id:3,k:'door',x:28,y:95,w:14,h:5,n:'Entrada',c:''}];
 D.floor=floor0();D.fbg=null;
@@ -114,19 +129,21 @@ const fUndo=[],r1=n=>Math.round(n*10)/10,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const fsnap=()=>({f:JSON.stringify(D.floor),bg:D.fbg&&{...D.fbg},ta:D.tables.map(t=>[t.id,t.area])}),fpush=s=>{fUndo.push(s||fsnap());if(fUndo.length>50)fUndo.shift()};
 const mapR=()=>{const m=$('.map');return m?m.clientWidth/m.clientHeight:4/3};
 const fhz=i=>i.w*mapR()>=i.h;
-function fstyle(i){let c='';if(i.c){const n=parseInt(i.c.slice(1),16),l=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114;c=i.k==='area'?`background:${i.c}24;border-color:${i.c}66`:i.k==='text'?`color:${i.c}`:`background:${i.c};color:${l>125?'#13212c':'#fff'}`}return `left:${i.x}%;top:${i.y}%;width:${i.w}%;height:${i.h}%;${c}`}
-function floorHtml(){const o=[...D.floor].sort((a,b)=>(a.k==='area'?0:1)-(b.k==='area'?0:1));
-return (D.fbg?`<img class="fbg" alt="" src="${esc(D.fbg.src)}" style="opacity:${+D.fbg.op}">`:'')+o.map(i=>`<div class="fi ${i.k} ${i.h>i.w*mapR()*1.3?'vt':''} ${S.floor&&S.fsel==i.id?'sel':''} ${!S.floor&&i.k==='area'&&S.area!=='Todas'&&S.area!==i.n?'dm':''}" data-i="${i.id}" style="${fstyle(i)}"><span>${esc(i.n)}</span></div>`).join('')}
+function fstyle(i){let c='';if(i.c&&i.k!=='cut'){const n=parseInt(i.c.slice(1),16),l=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114;c=i.k==='area'?`background:${i.c}24;border-color:${i.c}66`:i.k==='text'?`color:${i.c}`:`background:${i.c};color:${l>125?'#13212c':'#fff'}`}return `left:${i.x}%;top:${i.y}%;width:${i.w}%;height:${i.h}%;${c}${ftri(i)?';background:none;border-color:transparent':''}`}
+const cutc=()=>D.floor.some(i=>i.k==='cut')?'hascut':'';
+function floorHtml(){const o=[...D.floor].sort((a,b)=>({area:0,cut:1}[a.k]??2)-({area:0,cut:1}[b.k]??2));
+return (D.fbg?`<img class="fbg" alt="" src="${esc(D.fbg.src)}" style="opacity:${+D.fbg.op}">`:'')+o.map(i=>`<div class="fi ${i.k} ${FS[i.s]?'sh-'+fsh(i):''} ${i.h>i.w*mapR()*1.3?'vt':''} ${S.floor&&S.fsel==i.id?'sel':''} ${!S.floor&&i.k==='area'&&S.area!=='Todas'&&S.area!==i.n?'dm':''}" data-i="${i.id}" style="${fstyle(i)}">${fsvg(i)}<span ${fcen(i)}>${esc(i.n)}</span></div>`).join('')}
 function fhand(i){const wl=i.k==='wall'||i.k==='win',hz=fhz(i),sm=wl||i.w<14||i.h<14,p=wl?(hz?[['a',i.x,i.y+i.h/2],['b',i.x+i.w,i.y+i.h/2]]:[['a',i.x+i.w/2,i.y],['b',i.x+i.w/2,i.y+i.h]]):[['a',i.x,i.y],['b',i.x+i.w,i.y+i.h]];
 return p.map(q=>{const s=q[0]==='a'?-1:1,o=sm?3:0,ox=wl&&!hz?0:o,oy=wl&&hz?0:o;return `<div class="fh" data-h="${q[0]}" style="left:${clamp(q[1]+s*ox,3,97)}%;top:${clamp(q[2]+s*oy,3,97)}%"></div>`}).join('')}
-const fin=i=>D.tables.filter(t=>{const x=t.x+tw(t)/2,y=t.y+tw(t)*.6;return x>=i.x&&x<=i.x+i.w&&y>=i.y&&y<=i.y+i.h&&t.area!==i.n});
+const fin=i=>D.tables.filter(t=>{const x=t.x+tw(t)/2,y=t.y+tw(t)*.6;return t.area!==i.n&&fhit(i,x,y)});
 const fcommit=()=>D.floor.forEach(i=>{if(i.n0!==undefined)frename(i,i.n)});
 function vFloor(){fcommit();const i=fget(S.fsel),b=(f,t,x='',l='')=>`<button class="btn ${x}" data-f="${f}" ${l?`aria-label="${l}"`:''}>${t}</button>`;
 return `<div class="bar"><b>Editar planta</b><span class="sp"></span><button class="btn" data-f="undo" ${fUndo.length?'':'disabled'}>Desfazer</button>${b('done','Concluir','p')}</div>
 <div class="adds">${Object.keys(FK).map(k=>`<button class="btn" data-f="add" data-k="${k}">+ ${FK[k][0]}</button>`).join('')}</div>
-<div class="mapw"><div class="map floor ${S.fht?'ht':''}">${floorHtml()}${vTables()}${i?fhand(i):''}</div></div>
+<div class="mapw"><div class="map floor ${cutc()} ${S.fht?'ht':''}">${floorHtml()}${vTables()}${i?fhand(i):''}</div></div>
 <div class="card fp">${i?`<b>${FK[i.k][0]}</b><label for="f_n">Nome</label><input id="f_n" maxlength="40" value="${esc(i.n)}" placeholder="Sem nome">
-<label>Cor</label><div class="sws">${FC.map((c,n)=>`<button data-f="color" data-c="${c}" aria-label="${FCN[n]}" title="${FCN[n]}" class="${i.c===c?'on':''}" style="background:${c||'var(--bg)'}">${c?'':'Auto'}</button>`).join('')}</div>
+${FSK.includes(i.k)?`<label>Forma</label><div class="shs">${Object.keys(FS).map(k=>`<button data-f="shape" data-s="${k}" class="${fsh(i)===k?'on':''}" aria-pressed="${fsh(i)===k}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${FSI[k]}</svg>${FS[k]}</button>`).join('')}</div>${ftri(i)?'<p class="mu">Use Girar 90° para mudar o lado da ponta.</p>':''}`:''}
+${i.k==='cut'?'<p class="mu">O recorte some com um pedaço do mapa. Encoste em um canto ou lado para mudar o contorno do salão.</p>':`<label>Cor</label><div class="sws">${FC.map((c,n)=>`<button data-f="color" data-c="${c}" aria-label="${FCN[n]}" title="${FCN[n]}" class="${i.c===c?'on':''}" style="background:${c||'var(--bg)'}">${c?'':'Auto'}</button>`).join('')}</div>`}
 <div class="g2"><div><label>Mover</label><div class="row" style="gap:4px">${b('mv-l','←','','Mover para a esquerda')}${b('mv-u','↑','','Mover para cima')}${b('mv-d','↓','','Mover para baixo')}${b('mv-r','→','','Mover para a direita')}</div></div>
 <div><label>Largura e altura</label><div class="row" style="gap:4px">${b('w-','L−','','Diminuir largura')}${b('w+','L+','','Aumentar largura')}${b('h-','A−','','Diminuir altura')}${b('h+','A+','','Aumentar altura')}</div></div></div>
 <div class="acts">${b('rot','Girar 90°')}${b('dup','Duplicar')}${b('front','Para frente')}${b('back','Para trás')}${i.k==='area'&&i.n&&fin(i).length?b('link',`Passar ${fin(i).length} mesa(s) daqui para “${esc(i.n)}”`):''}${b('del','Excluir','d')}</div>`
@@ -149,7 +166,8 @@ else if(f==='clear'){fpush();D.floor=[];D.fbg=null;toast('Planta apagada. Use De
 else if(f==='reset'){fpush();D.floor=floor0();D.fbg=null;toast('Planta original restaurada')}
 else if(i){fpush();
 if(f==='color')i.c=d.c
-else if(f==='rot')frot(i)
+else if(f==='shape')i.s=d.s==='rect'&&i.k!=='plant'?'':d.s
+else if(f==='rot'){frot(i);if(ftri(i))i.d=((i.d||0)+1)%4}
 else if(f==='del'){D.floor=D.floor.filter(o=>o!==i);S.fsel=null}
 else if(f==='dup'){const c={...i,id:++D.nid,x:r1(clamp(i.x+4,0,100-i.w)),y:r1(clamp(i.y+4,0,100-i.h))};if(c.k==='area')c.n=(c.n+' cópia').slice(0,40);D.floor.push(c);S.fsel=c.id}
 else if(f==='front'||f==='back'){D.floor=D.floor.filter(o=>o!==i);f==='front'?D.floor.push(i):D.floor.unshift(i)}
@@ -189,7 +207,7 @@ return `<button class="tb ${s} ${t.seats>=6?'wd':''} ${t.seats<=4&&t.seats!=3?'r
 function vMap(){if(S.floor)return vFloor();const ar=['Todas',...new Set(D.tables.map(t=>t.area))];
 return `<div class="bar">${ar.map(a=>`<button class="chip ${S.area===a?'on':''}" data-a="area" data-v="${esc(a)}">${esc(a)}</button>`).join('')}<span class="sp"></span><button class="chip ${S.edit?'on':''}" data-a="edit">Editar mesas</button><button class="chip" data-f="open">Editar planta</button>${S.edit?'<button class="chip" data-a="addt">Nova mesa</button>':''}</div>
 <div class="leg"><span><i style="background:var(--fr)"></i>Livre</span><span><i style="background:var(--rs)"></i>Reservada</span><span><i style="background:var(--oc)"></i>Ocupada</span><span><i style="background:var(--cl)"></i>Limpeza</span><span>Círculo piscando: passou do tempo</span></div>
-<div class="mapw"><div class="map ${S.edit?'edit':''}">${floorHtml()}${vTables()}</div>
+<div class="mapw"><div class="map ${cutc()} ${S.edit?'edit':''}">${floorHtml()}${vTables()}</div>
 </div>${D.tables.some(t=>t.occ)?'<div class="mu" style="margin-top:12px">Mesas ocupadas: libere com um toque</div>':''}${D.tables.filter(t=>t.occ).map(t=>`<div class="card row"><b>${t.id}</b><div style="flex:1">${esc(t.occ.name)}<div class="mu"><span class="tm" data-s="${t.occ.since}">${mmss(now()-t.occ.since)}</span></div></div><button class="btn d" data-a="rel" data-id="${t.id}">Liberar</button></div>`).join('')}<p class="mu">Toque numa mesa para ver detalhes e arraste para mudar de lugar. Em “Editar mesas”, você cria, renomeia e apaga mesas. Em “Editar planta”, desenha paredes, ambientes e balcões embaixo delas.</p>`}
 function rcard(r){const a=r.status==='confirmada'||r.status==='chegou';return `<div class="card"><div class="row"><span class="big">${hm(r.ts)}</span><div style="flex:1"><b>${esc(r.name)}</b> · ${r.party} pessoas<div class="mu">${r.table?'Mesa '+r.table:'Sem mesa'} · ${esc(r.phone)}${r.notes?' · '+esc(r.notes):''}</div>${gtags(r)}</div><span class="badge ${r.status}">${RL[r.status]}</span></div>${a?`<div class="acts">${r.status==='confirmada'?`<button class="btn" data-a="rs" data-id="${r.id}" data-v="chegou">Chegou</button>`:''}<button class="btn g" data-a="seatres" data-id="${r.id}">Sentar</button><button class="btn" data-a="editres" data-id="${r.id}">Editar</button><button class="btn d" data-a="rs" data-id="${r.id}" data-v="cancelada">Cancelar</button><button class="btn d" data-a="rs" data-id="${r.id}" data-v="nao">Não veio</button></div>`:''}</div>`}
 function vRes(){const l=D.res.filter(r=>ds(r.ts)===S.date&&(S.fs==='todas'||r.status===S.fs)&&(!S.q||(r.name+r.phone).toLowerCase().includes(S.q.toLowerCase()))).sort((a,b)=>a.ts-b.ts);
