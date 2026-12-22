@@ -4,7 +4,8 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 
 ## Funções
 
-- Mapa visual das mesas (Interno e Varanda), com arrastar para reposicionar e editar mesas
+- Mapa visual das mesas (Interno e Varanda), com arrastar para reposicionar e criar, editar ou apagar mesas
+- Editor da planta embaixo das mesas: ambientes, paredes, portas, janelas, balcões, textos e imagem de fundo
 - Reservas com escolha automática da melhor mesa e bloqueio de conflitos
 - Tempo de ocupação com cronômetro e alerta de reserva próxima
 - Lista de espera com previsão e mensagem pronta de WhatsApp
@@ -24,8 +25,8 @@ Para testar localmente: `python3 -m http.server 8000` e abra http://localhost:80
 
 ## Dados
 
-Ficam salvos no navegador de cada aparelho (localStorage). Não há servidor nem banco de dados,
-então outro aparelho não vê os mesmos registros.
+Ficam salvos no navegador de cada aparelho (localStorage). Outro aparelho não vê os mesmos registros.
+O backend PHP/MySQL (`backend/`) já tem login e usuários, mas ainda não está ligado ao app.
 
 ## Arquivos
 
@@ -33,3 +34,4 @@ então outro aparelho não vê os mesmos registros.
 - `manifest.webmanifest`: nome, ícones e modo de tela cheia
 - `sw.js`: serviço que permite abrir offline
 - `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: ícones
+- `backend/`: API de login e usuários em PHP e banco MySQL (veja `backend/README.md`)
