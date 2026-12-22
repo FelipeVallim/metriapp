@@ -14,8 +14,14 @@ backend/
   banco/         schema.sql
 ```
 
-O servidor web deve apontar para `backend/public`. O app (`index.html` e demais arquivos) vai nessa mesma
-pasta quando for ligado à API. Assim `src/`, `config/` e `bin/` ficam fora do alcance do navegador.
+O servidor web deve apontar para `backend/public`. O app vai nessa mesma
+pasta. A partir da raiz do repositório:
+
+```
+cp index.html manifest.webmanifest sw.js *.png backend/public/
+```
+
+Assim `src/`, `config/` e `bin/` ficam fora do alcance do navegador.
 
 ## Instalação na VPS
 
@@ -94,6 +100,7 @@ e `Content-Type: application/json`.
 | `/api/me.php` | GET | Quem está logado e um `csrf` válido | logado |
 | `/api/logout.php` | POST | Encerra a sessão | logado |
 | `/api/senha.php` | POST | `{senha_atual, senha_nova}` | logado (único acesso de quem tem senha temporária) |
+| `/api/restaurantes.php` | GET | Lista os restaurantes | superadmin |
 | `/api/usuarios.php` | GET | Lista os usuários do restaurante | dono |
 | `/api/usuarios.php` | POST | `{nome, email, perfil}`. Devolve `senha_temporaria` uma única vez | dono |
 | `/api/usuarios.php?id=N` | PUT | `{nome?, perfil?, ativo?, redefinir_senha?}` | dono |

@@ -59,9 +59,15 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .fh{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;touch-action:none;z-index:4;cursor:nwse-resize}.fh::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff;border:3px solid #2f6fdc}
 .fp{margin-top:10px}.fp .btn{min-height:44px;min-width:44px}.sws{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.sws button{width:40px;height:40px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0;color:var(--tx);font-size:10px}.sws button.on{outline:3px solid var(--ac);outline-offset:2px}
 .adds{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}.adds .btn{flex:0 0 auto;min-height:44px}.btn:disabled{opacity:.4}@media(max-width:600px){.fp .g2{grid-template-columns:1fr;gap:0}}
-</style></head><body>
-<header><h1>Tiradentes Boutique Salão</h1><div class="sum" id="sm"></div><nav id="nv"></nav></header>
-<main id="v"></main><div id="modal"></div><div id="toast"></div>
+.top{display:flex;align-items:center;gap:8px}.top h1{flex:1}#who{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:20px;padding:6px 14px;margin-bottom:6px;min-height:36px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px system-ui;cursor:pointer}[hidden]{display:none!important}
+.lock header,.lock main{display:none}#auth{display:none}.lock #auth{display:flex;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:20px 16px;justify-content:center;align-items:center}
+.abox{width:100%;max-width:400px;background:var(--cd);border:1px solid var(--bd);border-top:3px solid var(--ac);border-radius:14px;padding:22px 20px}.abox h2{font:700 22px Georgia,serif;margin:0 0 6px}.abox form>.btn.p{width:100%;min-height:46px;margin:12px 0}
+.pw{position:relative}.pw input{padding-right:84px}.pw button{position:absolute;right:0;top:0;bottom:0;width:80px;border:0;background:none;color:var(--ac);font:600 13px system-ui;cursor:pointer}.aerr{color:var(--oc);font-size:14px;font-weight:600;margin-top:8px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .aerr{color:#ff8a80}}:root[data-theme=dark] .aerr{color:#ff8a80}
+.temp{font:700 22px ui-monospace,Menlo,monospace;background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:14px;text-align:center;overflow-wrap:anywhere;user-select:all}
+</style></head><body class="lock">
+<header><div class="top"><h1>Tiradentes Boutique Salão</h1><button id="who" data-u="conta" aria-label="Minha conta" hidden></button></div><div class="sum" id="sm"></div><nav id="nv"></nav></header>
+<div id="auth"></div><main id="v"></main><div id="modal"></div><div id="toast"></div>
 <script>
 const M=6e4,$=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),now=()=>Date.now();
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -175,7 +181,7 @@ m.onclick=()=>{if(S.fsel){S.fsel=null;render()}}}
 /* ---------- views ---------- */
 function sum(){const o=D.tables.filter(t=>t.occ).length,r=D.res.filter(x=>ds(x.ts)===ds(now())&&ACT.includes(x.status)).length;const w=D.wl.map(e=>(now()-e.at)/M).concat(D.waits);const av=w.length?Math.round(w.reduce((a,b)=>a+b,0)/w.length):0;
 $('#sm').innerHTML=[['Reservas hoje',r],['Ocupadas',o+'/'+D.tables.length],['Ocupação',Math.round(o/D.tables.length*100)+'%'],['Na fila',D.wl.length],['Espera média',av+' min']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
-$('#nv').innerHTML=[['mapa','Mapa'],['res','Reservas'],['crm','Clientes'],['hist','Histórico'],['fila','Lista de espera'],['gar','Garçons'],['rel','Relatórios']].map(x=>`<button class="${S.tab===x[0]?'on':''}" data-a="tab" data-v="${x[0]}">${x[1]}</button>`).join('')}
+$('#nv').innerHTML=[['mapa','Mapa'],['res','Reservas'],['crm','Clientes'],['hist','Histórico'],['fila','Lista de espera'],['gar','Garçons'],['rel','Relatórios'],...(isOwner()?[['usr','Usuários']]:[])].map(x=>`<button class="${S.tab===x[0]?'on':''}" data-a="tab" data-v="${x[0]}">${x[1]}</button>`).join('')}
 function freeSlot(ar){const sl=[];for(let r=0;r<5;r++)for(let c=0;c<(ar==='Varanda'?2:5);c++)sl.push({x:ar==='Varanda'?vx(c,4):ix(c,4),y:iy(r)});return sl.find(p=>!D.tables.some(t=>Math.abs(t.x-p.x)<9&&Math.abs(t.y-p.y)<11))||{x:40,y:80}}
 function chairs(t){const n=t.seats;let h='';if(n>=6){const a=Math.ceil(n/2),b=n-a;for(let i=0;i<a;i++)h+=`<i class="ch" style="left:${(i+.5)/a*100}%;top:-6%"></i>`;for(let i=0;i<b;i++)h+=`<i class="ch" style="left:${(i+.5)/b*100}%;top:106%"></i>`}else for(let i=0;i<n;i++){const g=Math.PI*2*i/n-Math.PI/2;h+=`<i class="ch" style="left:${50+57*Math.cos(g)}%;top:${50+57*Math.sin(g)}%"></i>`}return h}
 function vTables(){return D.tables.map(t=>{const s=status(t),o=t.occ,nr=nextRes(t),over=o&&now()-o.since>o.est*M,warn=o&&nr&&nr.ts<o.since+o.est*M+20*M;
@@ -211,7 +217,7 @@ function vRel(){const m=D.tables.map(t=>[t.id,histAvg(t.id),D.hist.filter(h=>h.t
 return `<div class="card"><b>Tempo médio de ocupação por mesa</b><div class="mu">Tempo previsto: ${D.est} min por mesa</div>${m.map(x=>`<div class="row" style="gap:8px"><span style="width:36px">${x[0]}</span><div class="bar2" style="flex:1"><i style="width:${x[1]/mx*100}%"></i></div><span class="mu" style="width:92px;text-align:right">${x[1]?x[1]+' min · '+x[2]+'x':'sem dados'}</span></div>`).join('')}</div>
 <div class="card"><b>Garçons: clientes atendidos</b>${D.waiters.map(w=>`<div class="row" style="gap:8px"><span style="width:60px">${esc(w.name)}</span><div class="bar2" style="flex:1"><i style="width:${w.served/20*100}%"></i></div><span class="mu">${w.served}</span></div>`).join('')}</div>`}
 function save(){try{localStorage.setItem('tbsalao',JSON.stringify(D))}catch(e){}}
-function render(){save();sum();$('#v').innerHTML={mapa:vMap,res:vRes,crm:vCrm,hist:vHist,fila:vFila,gar:vGar,rel:vRel}[S.tab]();bindMap()}
+function render(){if(A.lock)return;save();sum();$('#v').innerHTML={mapa:vMap,res:vRes,crm:vCrm,hist:vHist,fila:vFila,gar:vGar,rel:vRel,usr:vUsr}[S.tab]();bindMap()}
 function tick(){document.querySelectorAll('.tm').forEach(e=>e.textContent=mmss(now()-e.dataset.s))}
 setInterval(tick,1000);setInterval(()=>{if(!$('#modal').classList.contains('on')&&!document.activeElement.matches('input,select')&&!window.dg)render()},10000);
 /* ---------- table sheet ---------- */
@@ -235,9 +241,76 @@ function wlForm(){openM(`<h3>Adicionar à fila</h3><label>Nome</label><input id=
 function wlSeat(id){const e=D.wl.find(x=>x.id==id),o=D.tables.filter(t=>['free','cleaning'].includes(status(t))&&t.seats>=e.party).sort((a,b)=>a.seats-b.seats);if(!o.length)return toast('Nenhuma mesa livre comporta '+e.party+' pessoas agora');
 openM(`<h3>Sentar ${esc(e.name)}</h3><label>Mesa</label><select id="q_t">${o.map(t=>`<option value="${t.id}">${t.id} · ${t.seats} lug.${t.clean?' (limpeza)':''}</option>`).join('')}</select><label>Garçom</label><select id="q_w">${wopts(suggest(o[0]))}</select><div class="g2"><div><label>Telefone</label><input id="q_p" type="tel" value="${esc(e.phone||'')}"></div><div><label>Aniversário</label><input id="q_b" type="date" value="${((findG(e.phone||'')||{}).bday)||''}"></div></div><div class="acts"><button class="btn g" data-a="doseat" data-id="${id}">Sentar</button><button class="btn" data-a="close">Cancelar</button></div>`)}
 function seatRes(id){const r=D.res.find(x=>x.id==id),t=tb(r.table);if(!t)return toast('Reserva sem mesa definida');if(t.occ)return toast(t.id+' ainda está ocupada');closeM();seat(t.id,{name:r.name,party:r.party,waiter:suggest(t),resId:r.id,guestId:r.guestId});S.tab='mapa';render()}
+/* ---------- acesso: login, troca de senha e usuários ----------
+   Sem a API na mesma hospedagem (arquivo aberto direto, site estático), o app segue em modo local, sem login. */
+const A={user:null,csrf:'',users:null,err:'',rests:null,rest:null,tmp:'',lock:true,off:false};
+const PF={dono:'Dono',gerente:'Gerente',recepcao:'Recepção',garcom:'Garçom'};
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null};
+async function api(p,m='GET',b){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);let r,d=null;
+try{r=await fetch('api/'+p,{method:m,credentials:'same-origin',cache:'no-store',signal:c.signal,headers:m==='GET'?{}:{'Content-Type':'application/json','X-CSRF-Token':A.csrf},body:m==='GET'?undefined:JSON.stringify(b||{})});
+if((r.headers.get('content-type')||'').includes('json'))d=await r.json()}catch(e){return{st:0,erro:'Sem conexão com o servidor. Tente de novo.'}}finally{clearTimeout(t)}
+if(!d)return{st:r.status,raw:1,erro:'O servidor não respondeu como esperado. Tente de novo.'};
+if(r.status===401&&A.user&&p!=='login.php')showLogin('Sua sessão terminou. Entre de novo.');
+return{...d,st:r.status}}
+const isOwner=()=>!!A.user&&!A.off&&(A.user.perfil==='dono'||A.user.superadmin);
+function who(){const b=$('#who');b.hidden=!A.user;b.textContent=A.user?A.user.nome.split(' ')[0]:''}
+function unlock(){A.lock=false;document.body.classList.remove('lock');$('#auth').innerHTML='';who();if(S.tab==='usr'&&!isOwner())S.tab='mapa';render()}
+function lockUI(h){A.lock=true;document.body.classList.add('lock');closeM();$('#auth').innerHTML='<div class="abox">'+h+'</div>'}
+const pw=(id,l,ac,x='')=>`<label for="${id}">${l}</label><div class="pw"><input id="${id}" type="password" autocomplete="${ac}" maxlength="72" required ${x}><button type="button" data-u="eye" data-for="${id}" aria-label="Mostrar ou ocultar senha">Mostrar</button></div>`;
+const errBox='<div class="aerr" role="alert"></div>';
+function showLogin(msg){const em=A.user&&A.user.email||ls('tbemail')||'';A.user=null;A.csrf='';A.users=null;A.tmp='';A.off=false;ls('tbuser',null);who();
+lockUI(`<h2>Tiradentes Boutique Salão</h2><p class="mu">Entre para abrir o salão.</p><form data-form="login" novalidate><label for="l_e">E-mail</label><input id="l_e" type="email" inputmode="email" autocomplete="username" autocapitalize="none" maxlength="160" value="${esc(em)}">${pw('l_s','Senha','current-password')}${errBox}<button class="btn p">Entrar</button></form><p class="mu">Ainda não tem acesso ou esqueceu a senha? Peça ao dono do restaurante, que cadastra e redefine senhas.</p>`);
+if(msg)$('#auth .aerr').textContent=msg;$(em?'#l_s':'#l_e').focus()}
+const passForm=forced=>`<form data-form="senha" data-forced="${forced?1:''}" novalidate>${A.tmp?'':pw('p_a',forced?'Senha temporária':'Senha atual','current-password')}${pw('p_n','Nova senha','new-password')}${pw('p_c','Repita a nova senha','new-password')}<p class="mu">Pelo menos 10 caracteres, com letras e números.</p>${errBox}<div class="acts"><button class="btn p">Salvar senha</button>${forced?'<button type="button" class="btn" data-u="sair">Sair</button>':'<button type="button" class="btn" data-a="close">Cancelar</button>'}</div></form>`;
+function enter(r){A.user=r.usuario;A.csrf=r.csrf;A.off=false;ls('tbapi','1');ls('tbemail',A.user.email);
+if(A.user.trocar_senha){ls('tbuser',null);lockUI(`<h2>Crie a sua senha</h2><p class="mu">Olá, ${esc(A.user.nome)}. A senha que você recebeu é temporária. Escolha uma nova para continuar.</p>${passForm(true)}`);$('#auth input').focus();return}
+A.tmp='';ls('tbuser',A.user.nome);unlock()}
+async function boot(){if(!location.protocol.startsWith('http'))return unlock();const r=await api('me.php');
+if(r.st===200&&r.usuario)return enter(r);
+if(r.st===401&&!r.raw){ls('tbapi','1');return showLogin()}
+if(r.raw&&r.st<500){ls('tbapi',null);ls('tbuser',null);return unlock()}
+const nm=ls('tbuser');if(nm&&ls('tbapi')){A.user={nome:nm};A.off=true;unlock();return toast('Sem conexão com o servidor. Usando os dados deste aparelho')}
+if(ls('tbapi')||r.st>=500&&!r.raw)return showLogin(r.erro);
+unlock()}
+/* confere a sessão ao voltar para o app ou recuperar a internet */
+async function recheck(){if(!A.user||A.lock||document.hidden)return;const r=await api('me.php');if(r.st===401&&A.off)return showLogin('Sua sessão terminou. Entre de novo.');if(r.st!==200||!r.usuario||!A.user)return;
+if(r.usuario.trocar_senha)return enter(r);const was=isOwner();A.user=r.usuario;A.csrf=r.csrf;A.off=false;who();if(was!==isOwner()){if(S.tab==='usr')S.tab='mapa';render()}}
+addEventListener('online',recheck);document.addEventListener('visibilitychange',recheck);
+const rq=s=>A.user.superadmin?s+'restaurante_id='+A.rest:'';
+async function loadUsers(){A.err='';if(A.user.superadmin&&!A.rests){const q=await api('restaurantes.php');if(q.st!==200){A.err=q.erro;return render()}A.rests=q.restaurantes;A.rest=A.rests.length?A.rests[0].id:null}
+if(A.user.superadmin&&!A.rest){A.users=[];return render()}
+const r=await api('usuarios.php'+rq('?'));if(!A.user)return;if(r.st===200)A.users=r.usuarios;else A.err=r.erro;render()}
+function vUsr(){const h=`<div class="bar"><b style="font:700 22px Georgia,serif">Usuários</b><span class="sp"></span>${A.rests&&A.rests.length?`<select id="u_rest" aria-label="Restaurante" style="width:auto">${A.rests.map(r=>`<option value="${r.id}" ${r.id===A.rest?'selected':''}>${esc(r.nome)}</option>`).join('')}</select>`:''}<button class="btn p" data-u="novo">Novo usuário</button></div>`;
+if(A.err)return h+`<div class="card">${esc(A.err)}<div class="acts"><button class="btn" data-u="recarregar">Tentar de novo</button></div></div>`;
+if(!A.users)return h+'<div class="card mu">Carregando usuários...</div>';
+return h+(A.users.map(u=>`<div class="card gc" ${u.ativo?'':'style="opacity:.65"'} data-u="editar" data-id="${u.id}" role="button" tabindex="0"><div class="row"><div style="flex:1;min-width:0"><b>${esc(u.nome)}</b>${u.id===A.user.id?' <span class="mu">(você)</span>':''}<div class="mu" style="overflow-wrap:anywhere">${esc(u.email)}</div><div class="mu">${!u.ativo?'Acesso desativado':u.trocar_senha?'Ainda não criou a própria senha':u.ultimo_login?'Último acesso em '+u.ultimo_login.slice(8,10)+'/'+u.ultimo_login.slice(5,7)+' às '+u.ultimo_login.slice(11,16):'Nunca entrou'}</div></div><span class="badge">${PF[u.perfil]}</span></div></div>`).join('')||'<div class="card mu">Nenhum usuário cadastrado.</div>')}
+function userForm(u){const me=u&&u.id===A.user.id;openM(`<h3>${u?'Editar usuário':'Novo usuário'}</h3><form data-form="usuario" data-id="${u?u.id:''}" novalidate><label for="u_n">Nome</label><input id="u_n" maxlength="120" autocomplete="off" value="${u?esc(u.nome):''}">${u?`<p class="mu">${esc(u.email)}</p>`:'<label for="u_e">E-mail</label><input id="u_e" type="email" inputmode="email" autocapitalize="none" autocomplete="off" maxlength="160">'}<label for="u_p">Perfil</label><select id="u_p" ${me?'disabled':''}>${Object.keys(PF).map(k=>`<option value="${k}" ${k===(u?u.perfil:'recepcao')?'selected':''}>${PF[k]}</option>`).join('')}</select>${me?'<p class="mu">Você não pode mudar o próprio perfil.</p>':u?'':'<p class="mu">O sistema gera uma senha temporária para você repassar.</p>'}${errBox}<div class="acts"><button class="btn p">${u?'Salvar':'Cadastrar'}</button>${u&&!me?`<button type="button" class="btn" data-u="redef" data-id="${u.id}">Redefinir senha</button><button type="button" class="btn ${u.ativo?'d':''}" data-u="ativo" data-id="${u.id}">${u.ativo?'Desativar acesso':'Reativar acesso'}</button>`:''}<button type="button" class="btn" data-a="close">Cancelar</button></div></form>`)}
+function showTemp(n,s){openM(`<h3>Senha temporária</h3><p>Passe esta senha para ${esc(n)}. Ela aparece só agora e será trocada no primeiro acesso.</p><div class="temp" id="u_tmp">${esc(s)}</div><div class="acts"><button class="btn p" data-u="copiar">Copiar senha</button><button class="btn" data-a="close">Já anotei</button></div>`)}
+async function putUser(id,b){const r=await api('usuarios.php?id='+id+rq('&'),'PUT',b);if(r.st===200)loadUsers();return r}
+document.addEventListener('submit',async e=>{const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();const er=f.querySelector('.aerr'),bt=f.querySelector('button.p'),val=i=>{const x=$('#'+i);return x?x.value:''},no=m=>{er.textContent=m;bt.disabled=false};
+if(bt.disabled)return;er.textContent='';bt.disabled=true;
+if(k==='login'){const em=val('l_e').trim(),s=val('l_s');if(!em||!s)return no('Informe e-mail e senha.');const r=await api('login.php','POST',{email:em,senha:s});if(r.st!==200)return no(r.erro);A.tmp=r.usuario.trocar_senha?s:'';enter(r)}
+else if(k==='senha'){const n=val('p_n'),old=A.tmp||val('p_a');if(!old)return no('Informe a senha atual.');if(n.length<10||!/[A-Za-z]/.test(n)||!/\d/.test(n))return no('Use pelo menos 10 caracteres, com letras e números.');if(n!==val('p_c'))return no('As duas senhas novas não são iguais.');
+const r=await api('senha.php','POST',{senha_atual:old,senha_nova:n});if(r.st!==200)return no(r.erro);A.tmp='';A.csrf=r.csrf;A.user.trocar_senha=false;if(f.dataset.forced)enter({usuario:A.user,csrf:r.csrf});else closeM();toast('Senha alterada')}
+else if(k==='usuario'){const id=f.dataset.id,n=val('u_n').trim();if(!n)return no('Informe o nome.');
+if(id){const b={nome:n};if(!$('#u_p').disabled)b.perfil=val('u_p');const r=await putUser(id,b);if(r.st!==200)return no(r.erro);if(+id===A.user.id){A.user.nome=n;ls('tbuser',n);who()}closeM();toast('Usuário atualizado')}
+else{const b={nome:n,email:val('u_e').trim(),perfil:val('u_p')};if(!b.email)return no('Informe o e-mail.');if(A.user.superadmin)b.restaurante_id=A.rest;const r=await api('usuarios.php','POST',b);if(r.st!==201)return no(r.erro);showTemp(n,r.senha_temporaria);loadUsers()}}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const k=b.dataset.u,u=A.users&&A.users.find(x=>x.id==b.dataset.id);
+if(k==='eye'){const i=$('#'+b.dataset.for),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Ocultar':'Mostrar'}
+else if(k==='conta')openM(`<h3>${esc(A.user.nome)}</h3><p class="mu">${A.off?'Sem conexão com o servidor':esc(A.user.email)+' · '+(A.user.superadmin?'Administrador da plataforma':PF[A.user.perfil])}</p><div class="acts">${A.off?'':'<button class="btn" data-u="senha">Trocar senha</button>'}${isOwner()?'<button class="btn" data-u="equipe">Usuários</button>':''}<button class="btn d" data-u="sair">Sair</button><button class="btn" data-a="close">Fechar</button></div>`);
+else if(k==='senha')openM('<h3>Trocar senha</h3>'+passForm(false));
+else if(k==='equipe'){closeM();S.tab='usr';S.floor=false;render();loadUsers()}
+else if(k==='recarregar')loadUsers();
+else if(k==='novo')userForm();else if(k==='editar'&&u)userForm(u);
+else if(k==='redef'){const r=await putUser(u.id,{redefinir_senha:true});if(r.st!==200)return toast(r.erro);showTemp(u.nome,r.senha_temporaria)}
+else if(k==='ativo'){const r=await putUser(u.id,{ativo:!u.ativo});if(r.st!==200)return toast(r.erro);closeM();toast(u.ativo?'Acesso de '+u.nome+' desativado':'Acesso de '+u.nome+' reativado')}
+else if(k==='copiar'){try{await navigator.clipboard.writeText($('#u_tmp').textContent);toast('Senha copiada')}catch(x){getSelection().selectAllChildren($('#u_tmp'));toast('Selecione e copie a senha')}}
+else if(k==='sair'){const r=await api('logout.php','POST');if(r.st===200||r.st===401)showLogin();else toast('Para sair é preciso estar conectado ao servidor')}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card[data-u]'))e.target.click()});
+document.addEventListener('change',e=>{if(e.target.id==='u_rest'){A.rest=+e.target.value;A.users=null;render();loadUsers()}});
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{if(e.target.id==='modal')return closeM();const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v,g=i=>$('#'+i).value.trim();
-if(a==='tab'){S.tab=v;render()}else if(a==='area'){S.area=v;render()}else if(a==='edit'){S.edit=!S.edit;render()}
+if(a==='tab'){S.tab=v;render();if(v==='usr')loadUsers()}else if(a==='area'){S.area=v;render()}else if(a==='edit'){S.edit=!S.edit;render()}
 else if(a==='addt'){let i=D.tables.length+1;while(tb('M'+pad(i)))i++;const ar=S.area==='Todas'?'Interno':S.area,p=freeSlot(ar);D.tables.push(T('M'+pad(i),p.x,p.y,4,ar,'A'));render();toast('Mesa criada em '+ar+'. Arraste para reposicionar')}
 else if(a==='tbl')openTable(id);else if(a==='close')closeM();
 else if(a==='savet'){const t=tb(id),n=g('e_n').toUpperCase(),s=+g('e_s');if(!n||(n!==id&&tb(n)))return toast('Nome vazio ou já usado');if(!(s>=1&&s<=20))return toast('Lugares entre 1 e 20');D.res.forEach(r=>{if(r.table===id)r.table=n});D.hist.forEach(h=>{if(h.t===id)h.t=n});Object.assign(t,{id:n,seats:s,area:g('e_a')||'Interno',sector:g('e_c')||'A'});closeM();render()}
@@ -267,6 +340,6 @@ document.addEventListener('change',e=>{const i=e.target.id;if(i==='fd'){S.date=e
 document.addEventListener('input',e=>{if(['fq','gq','hq'].includes(e.target.id)){const k=e.target.id;if(k==='fq')S.q=e.target.value;else if(k==='gq')S.gq=e.target.value;else S.hq=e.target.value;const p=e.target.selectionStart;render();const f=$('#'+k);f.focus();f.setSelectionRange(p,p)}else if(e.target.id==='r_t')phHint(e.target.value);else if(e.target.id==='s_t'||e.target.id==='q_p'){const x=findG(e.target.value),k=e.target.id==='s_t'?'s':'q';if(x){if(k==='s'&&!$('#s_n').value)$('#s_n').value=x.name;if(x.bday)$('#'+k+'_b').value=x.bday}}});
 function bindMap(){const m=$('.map');if(!m)return;if(S.floor)return bindFloor(m);m.querySelectorAll('.tb').forEach(el=>{const t=tb(el.dataset.id);/* evita que o mesmo toque clique também na janela que acabou de abrir */el.addEventListener('touchend',e=>e.preventDefault());el.onpointerdown=e=>{window.dg=1;const r=m.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=t.x,oy=t.y;let mv=false;el.setPointerCapture(e.pointerId);el.onpointermove=ev=>{if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)>4)mv=true;t.x=Math.max(0,Math.min(100-tw(t),ox+(ev.clientX-sx)/r.width*100));t.y=Math.max(0,Math.min(82,oy+(ev.clientY-sy)/r.height*100));el.style.left=t.x+'%';el.style.top=t.y+'%'};el.onpointerup=()=>{window.dg=0;el.onpointermove=null;if(!mv)openTable(t.id)};el.onpointercancel=()=>{window.dg=0}}})}
 let ld=0;try{const sv=localStorage.getItem('tbsalao');if(sv){Object.assign(D,JSON.parse(sv));ld=1}}catch(e){}
-if(!ld)distribute(true);render();
+if(!ld)distribute(true);boot();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
