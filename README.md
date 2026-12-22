@@ -27,7 +27,8 @@ Para testar localmente: `python3 -m http.server 8000` e abra http://localhost:80
 
 Ficam salvos no navegador de cada aparelho (localStorage). Outro aparelho não vê os mesmos registros.
 Com o backend PHP/MySQL (`backend/`) na mesma hospedagem, o app pede login e o dono cadastra os usuários.
-Mesas, reservas, fila e clientes ainda não vão para o servidor. Sem o backend, o app abre direto, sem login.
+Mesas, reservas, fila e clientes ainda não vão para o servidor. Sem o backend (ex.: GitHub Pages), vale um login provisório: o primeiro acesso cria o dono e os usuários ficam só
+naquele aparelho. É uma tranca de tela, não protege os dados. Ao publicar com o backend, o app passa a usar a API sozinho.
 
 ## Arquivos
 
