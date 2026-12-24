@@ -5,6 +5,7 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 ## Funções
 
 - Editor do salão em metros: 44 objetos, paredes, portas, medidas, grade, encaixe, grupos, alinhamento, bloqueio, desfazer e refazer
+- Botão de câmera no mapa: tira a foto e transforma em mapa
 - Planta ou desenho em foto: endireita pelos cantos, coloca em metros, vira a imagem do mapa (2D e 3D) e reconhece paredes e mesas, tudo no aparelho
 - Visualização 3D do mesmo mapa, sem biblioteca externa (WebGL 2), que também funciona offline
 - Mesas: formato, medidas, cadeiras uma a uma, sofá, VIP, acessível, juntar e separar
