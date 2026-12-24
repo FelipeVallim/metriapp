@@ -7,6 +7,7 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 - Editor do salão em metros: 44 objetos, paredes, portas, medidas, grade, encaixe, grupos, alinhamento, bloqueio, desfazer e refazer
 - Botão de câmera: a foto de uma planta ou desenho vira um mapa montado com os elementos do app (mesas com cadeiras, paredes, portas, janelas, balcões, escadas e espaços), com conferência antes de criar. Tudo no aparelho
 - Botão Voltar no topo e nas janelas, que também atende a tecla ou o gesto de voltar do celular
+- Mapa padrão: apaga a imagem da planta e volta ao salão genérico, guardando uma versão antes
 - Visualização 3D do mesmo mapa, sem biblioteca externa (WebGL 2), que também funciona offline
 - Mesas: formato, medidas, cadeiras uma a uma, sofá, VIP, acessível, juntar e separar
 - Sete status por mesa, praças com cor e responsável, aviso de sobrecarga e painel de indicadores
