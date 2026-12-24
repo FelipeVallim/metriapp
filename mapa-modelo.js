@@ -316,7 +316,7 @@ function tplMake(k, n, w, l, h) {
 /* salão que abre no primeiro uso: 15 × 20 m, com as mesmas 29 mesas de antes */
 function layFirst() {
   const O = [], T1 = [], o = (k, x, y, z) => O.push(mkO(k, x, y, z)), t = (x, y, s, z) => T1.push(mkT('M' + pad(T1.length + 1), x, y, { ...std(s), st: s, ...z }));
-  o('ambiente', 7.5, 8.8, { w: 15, d: 12, n: 'Interno', c: '#8a6a2c' }); o('externa', 7.5, 17.4, { w: 15, d: 5.2, n: 'Varanda' });
+  o('ambiente', 7.5, 8.8, { w: 15, d: 12, n: 'Interno' }); o('externa', 7.5, 17.4, { w: 15, d: 5.2, n: 'Varanda' });
   o('cozinha', 2.2, 1.4, { w: 4.4, d: 2.8 }); o('banheiro', 13.6, 1.4, { w: 2.8, d: 2.8 });
   o('parede', 4.4, 1.4, { w: 2.8, r: 90 }); o('parede', 2.2, 2.8, { w: 4.4 }); o('porta', 3.5, 2.8, { d: .15 }); o('parede', 12.2, 1.4, { w: 2.8, r: 90 }); o('parede', 13.6, 2.8, { w: 2.8 }); o('porta', 12.2, 1.7, { d: .15, r: 90 });
   o('parede', 7.5, 14.8, { w: 15 }); o('portad', 7.5, 14.8, { d: .15 }); o('janela', 3.2, 14.8, { w: 2.2, d: .15 }); o('janela', 11.8, 14.8, { w: 2.2, d: .15 });
