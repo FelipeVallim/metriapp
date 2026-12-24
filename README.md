@@ -4,14 +4,16 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 
 ## Funções
 
-- Mapa visual das mesas (Interno e Varanda), com arrastar para reposicionar e criar, editar ou apagar mesas
-- Editor de mesas: tamanho, forma, sofá e juntar ou separar mesas
-- Mapas salvos no aparelho com nome, e cópia em arquivo para guardar ou levar a outro celular
-- Editor da planta embaixo das mesas: ambientes, paredes, portas, janelas, balcões, textos, recortes e imagem de fundo, em formato retangular, arredondado, oval ou triangular
-- Reservas com escolha automática da melhor mesa e bloqueio de conflitos
+- Editor do salão em metros: 44 objetos, paredes, portas, medidas, grade, encaixe, grupos, alinhamento, bloqueio, desfazer e refazer
+- Visualização 3D do mesmo mapa, sem biblioteca externa (WebGL 2), que também funciona offline
+- Mesas: formato, medidas, cadeiras uma a uma, sofá, VIP, acessível, juntar e separar
+- Sete status por mesa, praças com cor e responsável, aviso de sobrecarga e painel de indicadores
+- Verificação de itens sobrepostos, distância entre mesas, corredores, portas obstruídas e áreas pouco usadas
+- Projetos com versões, sete modelos prontos, cópia em arquivo e saída em PDF, PNG e impressão
+- Reservas com duração própria, solicitações especiais, consulta de disponibilidade, melhor mesa automática e bloqueio de conflitos
 - Tempo de ocupação com cronômetro e alerta de reserva próxima
 - Lista de espera com previsão e mensagem pronta de WhatsApp
-- Distribuição de garçons por setor e carga
+- Distribuição de garçons por praça e carga
 - Clientes: cadastro, histórico de visitas, preferências, datas comemorativas e campanhas
 - Funciona offline e instala na tela inicial (PWA)
 
@@ -34,7 +36,12 @@ naquele aparelho. É uma tranca de tela, não protege os dados. Ao publicar com 
 
 ## Arquivos
 
-- `index.html`: o aplicativo inteiro (HTML, CSS e JavaScript)
+- `index.html`: telas, reservas, clientes, fila, garçons e login
+- `mapa-modelo.js`: dados do salão, catálogo de objetos, verificações, modelos, versões e conversão dos mapas antigos
+- `mapa-editor.js`: planta 2D, painéis, janela da mesa e exportação
+- `mapa-3d.js`: visualização 3D
+- `mapa.css`: estilo do mapa
+- `juntar.py`: gera um único arquivo .html (`python3 juntar.py saida.html`), usado no bloco do Notion
 - `manifest.webmanifest`: nome, ícones e modo de tela cheia
 - `sw.js`: serviço que permite abrir offline
 - `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: ícones
