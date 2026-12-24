@@ -315,7 +315,7 @@ function tplMake(k, n, w, l, h) {
 }
 /* salão que abre no primeiro uso: 15 × 20 m, com as mesmas 29 mesas de antes */
 function layFirst() {
-  const O = [], T1 = [], o = (k, x, y, z) => O.push(mkO(k, x, y, z)), t = (x, y, s, z) => T1.push(mkT('M' + pad(T1.length + 1), x, y, { ...std(s), st: s, ...z }));
+  const O = [], T1 = [], o = (k, x, y, z) => O.push(mkO(k, x, y, z)), t = (x, y, s, z) => T1.push(mkT('M' + pad(T1.length + 1), x, y, { ...std(s), ...(s <= 4 ? { sh: 'square', w: s <= 2 ? .7 : .85, d: s <= 2 ? .7 : .85 } : {}), st: s, ...z }));
   o('ambiente', 7.5, 8.8, { w: 15, d: 12, n: 'Interno' }); o('externa', 7.5, 17.4, { w: 15, d: 5.2, n: 'Varanda' });
   o('cozinha', 2.2, 1.4, { w: 4.4, d: 2.8 }); o('banheiro', 13.6, 1.4, { w: 2.8, d: 2.8 });
   o('parede', 4.4, 1.4, { w: 2.8, r: 90 }); o('parede', 2.2, 2.8, { w: 4.4 }); o('porta', 3.5, 2.8, { d: .15 }); o('parede', 12.2, 1.4, { w: 2.8, r: 90 }); o('parede', 13.6, 2.8, { w: 2.8 }); o('porta', 12.2, 1.7, { d: .15, r: 90 });
@@ -327,7 +327,7 @@ function layFirst() {
   [1.5, 4.5, 7.5, 10.5, 13.4].forEach((x, i) => t(x, 4.25, [2, 2, 4, 4, 4][i], z(i < 3 ? 'A' : 'B')));
   [1.7, 4.6, 7.5, 10.5, 13.3].forEach((x, i) => t(x, 6.4, [4, 2, 6, 4, 4][i], { ...z(i < 3 ? 'A' : 'B') }));
   [1.7, 4.5, 7.5, 10.5, 13.1].forEach((x, i) => t(x, 8.55, [2, 4, 4, 4, 2][i], z(i < 2 ? 'C' : 'B')));
-  [1.7, 4.4, 7.5, 11, 13.3].forEach((x, i) => t(x, 10.8, [4, 4, 8, 4, 2][i], { ...z(i < 2 ? 'C' : 'D'), ...(i === 2 ? { sh: 'oval', w: 2.4, d: 1.1, vip: true } : {}) }));
+  [1.7, 4.4, 7.5, 11, 13.3].forEach((x, i) => t(x, 10.8, [4, 4, 8, 4, 2][i], { ...z(i < 2 ? 'C' : 'D'), ...(i === 2 ? { sh: 'rect', w: 2.4, d: 1.1, vip: true } : {}) }));
   [1.7, 4.6, 7.5, 10.4, 13.2].forEach((x, i) => t(x, 13.05, [4, 4, 4, 6, 2][i], { ...z(i < 3 ? 'C' : 'D') }));
   [2.2, 4.9, 10.1, 12.8].forEach((x, i) => t(x, 17.2, [4, 4, 2, 2][i], { ...z('E', 'Varanda'), sh: 'square', w: .8, d: .8 }));
   T1[4].acc = true; return { v: 2, room: { n: 'Tiradentes', w: 15, l: 20, h: 3.5, fm: 'madeira', fc: '', wc: '', per: true }, objs: O, tables: T1, sectors: [], fbg: null };
