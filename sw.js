@@ -1,4 +1,4 @@
-const C='tiradentes-v10',F=['./','index.html','mapa.css','mapa-modelo.js','mapa-editor.js','mapa-3d.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
+const C='tiradentes-v11',F=['./','index.html','mapa.css','mapa-modelo.js','mapa-editor.js','mapa-3d.js','mapa-planta.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 // cache:'reload' e 'no-cache' ignoram a cópia antiga que o navegador guarda por alguns minutos.
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 // Ao trocar de versão, recarrega o app aberto para a tela nova aparecer na hora.

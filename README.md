@@ -5,6 +5,7 @@ Tiradentes Boutique Salão: webapp de gestão de salão e CRM de clientes para r
 ## Funções
 
 - Editor do salão em metros: 44 objetos, paredes, portas, medidas, grade, encaixe, grupos, alinhamento, bloqueio, desfazer e refazer
+- Planta ou desenho em foto: endireita pelos cantos, coloca em metros, vira a imagem do mapa (2D e 3D) e reconhece paredes e mesas, tudo no aparelho
 - Visualização 3D do mesmo mapa, sem biblioteca externa (WebGL 2), que também funciona offline
 - Mesas: formato, medidas, cadeiras uma a uma, sofá, VIP, acessível, juntar e separar
 - Sete status por mesa, praças com cor e responsável, aviso de sobrecarga e painel de indicadores
@@ -40,6 +41,7 @@ naquele aparelho. É uma tranca de tela, não protege os dados. Ao publicar com 
 - `mapa-modelo.js`: dados do salão, catálogo de objetos, verificações, modelos, versões e conversão dos mapas antigos
 - `mapa-editor.js`: planta 2D, painéis, janela da mesa e exportação
 - `mapa-3d.js`: visualização 3D
+- `mapa-planta.js`: leitura de planta ou desenho a partir de imagem
 - `mapa.css`: estilo do mapa
 - `juntar.py`: gera um único arquivo .html (`python3 juntar.py saida.html`), usado no bloco do Notion
 - `manifest.webmanifest`: nome, ícones e modo de tela cheia
