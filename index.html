@@ -46,7 +46,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .aerr{color:#ff8a80}}:root[data-theme=dark] .aerr{color:#ff8a80}
 .temp{font:700 22px ui-monospace,Menlo,monospace;background:var(--bg);border:1px dashed var(--bd);border-radius:10px;padding:14px;text-align:center;overflow-wrap:anywhere;user-select:all}
 </style><link rel="stylesheet" href="mapa.css"></head><body class="lock">
-<header><div class="top"><h1>Tiradentes Boutique Salão</h1><button id="who" data-u="conta" aria-label="Minha conta" hidden></button></div><div class="sum" id="sm"></div><nav id="nv"></nav></header>
+<header><div class="top"><button id="bk" class="bk" data-back hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button><h1>Tiradentes Boutique Salão</h1><button id="who" data-u="conta" aria-label="Minha conta" hidden></button></div><div class="sum" id="sm"></div><nav id="nv"></nav></header>
 <div id="auth"><span class="mu">Abrindo...</span></div><main id="v"></main><div id="modal"></div><div id="toast"></div>
 <script src="mapa-modelo.js"></script><script src="mapa-editor.js"></script><script src="mapa-3d.js"></script><script src="mapa-planta.js"></script>
 <script>
@@ -68,7 +68,20 @@ const nextRes=t=>D.res.filter(r=>r.table===t.id&&['confirmada','chegou'].include
 const status=t=>{if(t.blk&&!t.occ)return'blocked';if(t.occ)return t.occ.st||'occupied';if(t.clean)return'cleaning';const r=nextRes(t);return r&&r.ts-now()<45*M?'reserved':'free'};
 const histAvg=id=>{const h=D.hist.filter(x=>x.t===id);return h.length?Math.round(h.reduce((a,b)=>a+b.m,0)/h.length):0};
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
-const openM=h=>{$('#modal').innerHTML='<div class="sheet">'+h+'</div>';$('#modal').classList.add('on')},closeM=()=>{$('#modal').classList.remove('on');$('#modal').innerHTML=''};
+/* ---------- voltar ----------
+   MS guarda as janelas abertas antes da atual (com o que foi digitado). NV guarda as telas: aba, modo e 2D/3D.
+   O mesmo caminho atende o botão Voltar e a tecla ou o gesto de voltar do celular. */
+const BK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+let MS=[],NV=[],navK='',armed=false;
+const sheetK=n=>{const h=n&&n.querySelector('h3');return h?h.firstChild.textContent.trim():''};
+const openM=h=>{const m=$('#modal'),old=m.classList.contains('on')&&m.firstElementChild,n=document.createElement('div');n.className='sheet';n.innerHTML='<button class="bk" data-back>'+BK+'Voltar</button>'+h;const k=sheetK(n),at=MS.findIndex(x=>sheetK(x)===k);if(at>=0)MS.length=at;else if(old&&sheetK(old)!==k)MS.push(old);m.replaceChildren(n);m.classList.add('on');navSync()},closeM=()=>{MS=[];$('#modal').classList.remove('on');$('#modal').innerHTML='';navSync()};
+const inMap=()=>S.tab==='mapa'&&!!$('#mw'),mapBusy=()=>inMap()&&(S.sheet||S.chk||(S.tool&&S.tool!=='sel')),canBack=()=>!A.lock&&($('#modal').classList.contains('on')||!!mapBusy()||NV.length>0);
+function navSync(){if(A.lock)return;const k=[S.tab,S.tab==='mapa'?S.mode||'op':'',S.tab==='mapa'?S.dim||'2':''].join('|');if(navK&&k!==navK){NV.push(navK);if(NV.length>40)NV.shift()}navK=k;$('#bk').hidden=!(mapBusy()||NV.length);if(canBack()&&!armed)try{history.pushState({tb:1},'');armed=true}catch(e){}}
+function goBack(){const m=$('#modal');if(m.classList.contains('on')){const p=MS.pop();if(p){m.replaceChildren(p);if($('#r_m'))resDisp()}else closeM();return navSync()}
+if(mapBusy()){if(S.sheet)S.sheet=null;else if(S.chk)S.chk=S.hl=null;else{S.tool='sel';S.ruler=null}return mapUpdate()}
+const v=NV.pop();if(!v)return navSync();const[t,md,dm]=v.split('|');S.tab=t==='usr'&&!isOwner()?'mapa':t;if(md){if(S.mode!==md||S.dim!==dm)V.fit=1;S.mode=md;S.dim=dm;S.sel=[]}navK=[S.tab,S.tab==='mapa'?S.mode||'op':'',S.tab==='mapa'?S.dim||'2':''].join('|');render();if(S.tab==='usr')loadUsers()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))goBack()});
+addEventListener('popstate',()=>{armed=false;if(canBack())goBack();navSync()});
 const wopts=sel=>D.waiters.map(w=>`<option value="${w.id}" ${w.id===sel?'selected':''}>${w.name}${w.active?'':' (pausa)'}</option>`).join('');
 function suggest(t){const a=D.waiters.filter(w=>w.active);if(!a.length)return t.waiter;return a.map(w=>{const m=D.tables.filter(x=>x.occ&&x.waiter===w.id);const g=m.reduce((s,x)=>s+x.occ.party,0);const sec=D.tables.some(x=>x.sector===t.sector&&x.waiter===w.id);return{id:w.id,s:m.length*3+g*.5+w.served*.2-(sec?4:0)-(w.id===t.waiter?4:0)}}).sort((a,b)=>a.s-b.s)[0].id}
 /* reservas da mesma mesa não podem se cruzar: cada uma ocupa a mesa pela própria duração */
@@ -124,7 +137,7 @@ function vRel(){const m=D.tables.map(t=>[t.id,histAvg(t.id),D.hist.filter(h=>h.t
 return `<div class="card"><b>Tempo médio de ocupação por mesa</b><div class="mu">Tempo previsto: ${D.est} min por mesa (<button class="tag" style="border:0" data-a="setest">mudar</button>)</div>${m.map(x=>`<div class="row" style="gap:8px"><span style="width:36px">${x[0]}</span><div class="bar2" style="flex:1"><i style="width:${x[1]/mx*100}%"></i></div><span class="mu" style="width:92px;text-align:right">${x[1]?x[1]+' min · '+x[2]+'x':'sem dados'}</span></div>`).join('')}</div>
 <div class="card"><b>Garçons: clientes atendidos</b>${D.waiters.map(w=>`<div class="row" style="gap:8px"><span style="width:60px">${esc(w.name)}</span><div class="bar2" style="flex:1"><i style="width:${w.served/20*100}%"></i></div><span class="mu">${w.served}</span></div>`).join('')}</div>`}
 function save(){const was=S.sfail;try{localStorage.setItem('tbsalao',JSON.stringify(D));S.sfail=false;S.sat=now()}catch(e){S.sfail=true;if(!was)toast('Não foi possível salvar neste aparelho. Falta espaço')}}
-function render(){if(A.lock)return;save();sum();const mp=S.tab==='mapa';document.body.classList.toggle('wide',mp);if(mp){document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');if(!$('#mw'))mapMount();mapUpdate(!!window.mapSoft)}else{M3.stop();$('#v').innerHTML={dash:vDash,res:vRes,crm:vCrm,hist:vHist,fila:vFila,gar:vGar,rel:vRel,usr:vUsr}[S.tab]()}}
+function render(){if(A.lock)return;save();sum();const mp=S.tab==='mapa';document.body.classList.toggle('wide',mp);if(mp){document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');if(!$('#mw'))mapMount();mapUpdate(!!window.mapSoft)}else{M3.stop();$('#v').innerHTML={dash:vDash,res:vRes,crm:vCrm,hist:vHist,fila:vFila,gar:vGar,rel:vRel,usr:vUsr}[S.tab]()}navSync()}
 function tick(){document.querySelectorAll('.tm').forEach(e=>e.textContent=mmss(now()-e.dataset.s))}
 setInterval(tick,1000);setInterval(()=>{if(!$('#modal').classList.contains('on')&&!document.activeElement.matches('input,select')&&!window.dg){window.mapSoft=1;render();window.mapSoft=0}},10000);
 /* ---------- forms ---------- */
@@ -159,7 +172,7 @@ return{...d,st:r.status}}
 const isOwner=()=>!!A.user&&!A.off&&(A.user.perfil==='dono'||A.user.superadmin);
 function who(){const b=$('#who');b.hidden=!A.user;b.textContent=A.user?A.user.nome.split(' ')[0]:''}
 function unlock(){A.lock=false;document.body.classList.remove('lock');try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}$('#auth').innerHTML='';who();if(S.tab==='usr'&&!isOwner())S.tab='mapa';render()}
-function lockUI(h){A.lock=true;document.body.classList.add('lock');closeM();$('#auth').innerHTML='<div class="abox">'+h+'</div>'}
+function lockUI(h){A.lock=true;NV=[];navK='';document.body.classList.add('lock');closeM();$('#auth').innerHTML='<div class="abox">'+h+'</div>'}
 const pw=(id,l,ac,x='')=>`<label for="${id}">${l}</label><div class="pw"><input id="${id}" type="password" autocomplete="${ac}" maxlength="72" required ${x}><button type="button" data-u="eye" data-for="${id}" aria-label="Mostrar ou ocultar senha">Mostrar</button></div>`;
 const errBox='<div class="aerr" role="alert"></div>';
 function showLogin(msg){const em=A.user&&A.user.email||ls('tbemail')||'';A.user=null;A.csrf='';A.users=null;A.tmp='';A.off=false;ls('tbuser',null);who();if(A.local&&!lUsers().length)return showSignup();
@@ -252,7 +265,7 @@ else if(a==='dispo')dispoUI();else if(a==='dispores'){const x=[$('#q_d').value,$
 else if(a==='setest')openM(`<h3>Duração padrão da mesa</h3><p class="mu">Vale para novas reservas e para quem chega sem reserva.</p><label for="es">Minutos</label><input id="es" type="number" min="15" max="600" step="5" value="${D.est}"><div class="acts"><button class="btn p" data-a="setestok">Salvar</button><button class="btn" data-a="close">Cancelar</button></div>`);else if(a==='setestok'){const n=+g('es');if(!(n>=15&&n<=600))return toast('Entre 15 e 600 minutos');D.est=n;closeM();render()}
 else if(a==='rel'){release(id);closeM();toast(id+' liberada: aguardando limpeza');render()}
 else if(a==='seatnew'){const t=tb(id),n=g('s_n'),ph=g('s_t'),bd=g('s_b'),p=+g('s_p');if(!n)return toast('Informe o nome');if(ph.replace(/\D/g,'').length<8)return toast('Informe o telefone');if(!bd)return toast('Informe a data de aniversário');if(!(p>=1&&p<=t.seats))return toast('Esta mesa comporta de 1 a '+t.seats+' pessoas');const xb=xbad('s');if(xb)return toast(xb);const gu=findG(ph)||newG(n,ph);gu.bday=bd;gsave('s',gu);seat(id,{name:n,party:p,waiter:g('s_w'),guestId:gu.id});closeM();render()}
-else if(a==='restable'){closeM();resForm(null,id)}else if(a==='newres')resForm();else if(a==='editres')resForm(D.res.find(r=>r.id==id));else if(a==='saveres')saveRes(id);
+else if(a==='restable')resForm(null,id);else if(a==='newres')resForm();else if(a==='editres')resForm(D.res.find(r=>r.id==id));else if(a==='saveres')saveRes(id);
 else if(a==='rs'){D.res.find(r=>r.id==id).status=v;render()}else if(a==='seatres')seatRes(id);
 else if(a==='newwl')wlForm();else if(a==='savewl'){const n=g('w_n'),p=+g('w_p');if(!n)return toast('Informe o nome');if(!(p>=1&&p<=60))return toast('Número de pessoas entre 1 e 60');D.wl.push({id:++D.nid,name:n,phone:g('w_t'),party:p,at:now()});closeM();render()}
 else if(a==='wlseat')wlSeat(id);else if(a==='doseat'){const e=D.wl.find(x=>x.id==id),ph=g('q_p'),bd=g('q_b');if(ph.replace(/\D/g,'').length<8)return toast('Informe o telefone');if(!bd)return toast('Informe a data de aniversário');const xb=xbad('q');if(xb)return toast(xb);const gu=findG(ph)||newG(e.name,ph);gu.bday=bd;gsave('q',gu);D.waits.push(Math.round((now()-e.at)/M));seat(g('q_t'),{name:e.name,party:e.party,waiter:g('q_w'),wlId:e.id,guestId:gu.id});D.wl=D.wl.filter(x=>x!==e);closeM();render()}
@@ -265,7 +278,7 @@ else if(a==='deldate'){const x=D.guests.find(k=>k.id==id);readG(x);x.dates.splic
 else if(a==='delg'){const x=D.guests.find(k=>k.id==id);if(!x)return;openM(`<h3>Excluir ${esc(x.name)}?</h3><p>O cadastro, as preferências e as datas serão apagados. Não dá para desfazer. O nome continua nas reservas e no histórico de visitas.</p><div class="acts"><button class="btn" style="background:var(--oc);color:#fff;border-color:var(--oc)" data-a="delgok" data-id="${id}">Excluir cliente</button><button class="btn" data-a="close">Cancelar</button></div>`)}
 else if(a==='morexd'){const c=$('#'+v+'_xs');c.insertAdjacentHTML('beforeend',xrow());c.lastElementChild.querySelector('.xl').focus()}
 else if(a==='delgok'){D.guests=D.guests.filter(k=>k.id!=id);D.res.forEach(r=>{if(r.guestId==id)r.guestId=null});closeM();toast('Cliente excluído');render()}
-else if(a==='resg'){const x=D.guests.find(k=>k.id==id);closeM();resForm(null,null,x)}
+else if(a==='resg'){const x=D.guests.find(k=>k.id==id);resForm(null,null,x)}
 else if(a==='editwt'){const w=D.waiters.find(x=>x.id===id);openM(`<h3>Editar garçom</h3><label>Nome</label><input id="n_n" value="${esc(w.name)}"><label>Turno</label><select id="n_s"><option ${w.shift==='Almoço'?'selected':''}>Almoço</option><option ${w.shift==='Jantar'?'selected':''}>Jantar</option></select><div class="acts"><button class="btn p" data-a="updwt" data-id="${id}">Salvar</button><button class="btn d" data-a="delwt" data-id="${id}">Remover garçom</button><button class="btn" data-a="close">Cancelar</button></div>`)}
 else if(a==='updwt'){if(!g('n_n'))return toast('Informe o nome');const w=D.waiters.find(x=>x.id===id);w.name=g('n_n');w.shift=g('n_s');closeM();toast('Garçom atualizado');render()}
 else if(a==='delwt'){const w=D.waiters.find(x=>x.id===id);if(D.waiters.length<2)return toast('Mantenha ao menos um garçom');D.waiters=D.waiters.filter(x=>x.id!==id);D.tables.forEach(t=>{if(t.waiter===id)t.waiter=null});distribute(true);closeM();toast(w.name+' removido. Mesas redistribuídas');render()}

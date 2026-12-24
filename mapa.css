@@ -1,3 +1,4 @@
+.bk{display:inline-flex;align-items:center;gap:3px;border:0;background:none;color:var(--ac);font:600 15px system-ui;min-height:44px;padding:0 10px 0 2px;margin-left:-6px;cursor:pointer;flex:none}.top .bk{margin-bottom:6px;min-height:40px}.sheet>.bk{margin-top:-8px}
 /* Mapa do salão: área de trabalho, painéis e folhas do celular */
 body.wide main{max-width:none;padding:0}
 #mw{--cut:var(--bg);display:flex;flex-direction:column;height:calc(100dvh - var(--hh,130px) - env(safe-area-inset-bottom,0px));min-height:380px;background:var(--bg);user-select:none;-webkit-user-select:none}
