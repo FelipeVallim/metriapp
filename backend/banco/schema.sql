@@ -28,7 +28,7 @@ CREATE TABLE usuarios (
   nome            VARCHAR(120) NOT NULL,
   email           VARCHAR(160) NOT NULL,
   senha_hash      VARCHAR(255) NOT NULL,            -- password_hash() do PHP, nunca a senha
-  perfil          ENUM('dono','gerente','recepcao','garcom') NOT NULL DEFAULT 'recepcao',
+  perfil          ENUM('dono','gerente','recepcao','atendimento') NOT NULL DEFAULT 'recepcao',
   superadmin      TINYINT(1) NOT NULL DEFAULT 0,
   ativo           TINYINT(1) NOT NULL DEFAULT 1,
   trocar_senha    TINYINT(1) NOT NULL DEFAULT 1,    -- obriga trocar a senha no primeiro acesso

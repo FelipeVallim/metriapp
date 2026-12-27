@@ -8,7 +8,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 $m    = metodo(['GET', 'POST', 'PUT']);
 $eu   = exigir_login(['dono']);
 $pdo  = db();
-$PERFIS = ['dono', 'gerente', 'recepcao', 'garcom'];
+$PERFIS = ['dono', 'gerente', 'recepcao', 'atendimento'];
 
 // Restaurante em que a operação vale: o do próprio dono. O superadmin informa qual.
 function restaurante_alvo(array $eu, $pedido): int

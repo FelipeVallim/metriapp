@@ -1,37 +1,50 @@
 # metriapp
 
-Tiradentes Boutique Salão: webapp de reservas e CRM de clientes para restaurante.
+Center Relation Manager do Tiradentes Boutique: relacionamento com clientes, com reservas, tarefas, eventos e campanhas.
 
 ## Funções
 
-- Reservas com duração própria, solicitações especiais e controle de chegada e conclusão da visita (sem mesa e sem limite de lotação)
-- Clientes: cadastro, histórico de visitas, preferências, datas comemorativas e campanhas
-- Relatórios dos últimos 30 dias e clientes por categoria
-- Botão Voltar no topo e nas janelas, que também atende a tecla ou o gesto de voltar do celular
+- Início: tarefas de hoje e atrasadas, reservas do dia, aniversários e datas de 15 dias, clientes sem visita há mais de 45 dias
+- Clientes: busca, etiquetas e filtros por categoria, última visita e datas
+- Ficha: contato, preferências, restrições, datas, responsável, aceite de mensagens e linha do tempo
+- Interações: mensagem, ligação, elogio, reclamação e outros
+- Tarefas com cliente, responsável e prazo
+- Funil de eventos e grupos, com valor, data e motivo da perda
+- Campanhas por filtro, com modelos `{nome}` e `{preferencia}`. O app abre o WhatsApp; quem envia é a pessoa
+- Reservas sem mesa e sem limite de lotação: Confirmada, Na casa, Concluída
+- Relatórios de clientes, faltas, funil e campanhas
+- Importar e exportar CSV, backup completo e restauração
+- Privacidade: aceite de mensagens, cópia e exclusão dos dados de cada cliente
 - Funciona offline e instala na tela inicial (PWA)
+
+## Perfis
+
+| Perfil | Acesso |
+|---|---|
+| Dono | tudo |
+| Gerente | tudo, menos usuários |
+| Recepção | Início, Clientes, Reservas, Tarefas e Histórico |
+| Atendimento | consulta clientes e registra interações |
+
+Com o login provisório, os perfis organizam as telas, mas não protegem os dados de quem tem conhecimento técnico.
 
 ## Como usar
 
-É um site estático, sem build. Publique estes arquivos na raiz de qualquer hospedagem com HTTPS
-(Netlify, Cloudflare Pages, Vercel, GitHub Pages ou hospedagem comum) e abra o endereço no celular.
-
-- iPhone: Safari, Compartilhar, Adicionar à Tela de Início
-- Android: Chrome, menu, Instalar app
-
-Para testar localmente: `python3 -m http.server 8000` e abra http://localhost:8000.
+É um site estático, sem build. Publique os arquivos na raiz de uma hospedagem com HTTPS e abra no celular.
+Para testar: `python3 -m http.server 8000` e abra http://localhost:8000.
 
 ## Dados
 
-Ficam salvos no navegador de cada aparelho (localStorage). Outro aparelho não vê os mesmos registros.
-Com o backend PHP/MySQL (`backend/`) na mesma hospedagem, o app pede login e o dono cadastra os usuários.
-Reservas e clientes ainda não vão para o servidor. Sem o backend (ex.: GitHub Pages), vale um login provisório: o primeiro acesso cria o dono e os usuários ficam só
-naquele aparelho. É uma tranca de tela, não protege os dados. Ao publicar com o backend, o app passa a usar a API sozinho.
+Ficam no navegador de cada aparelho (localStorage, chave `tbsalao`). Outro aparelho não vê os mesmos registros.
+Na primeira abertura, os dados das versões anteriores são convertidos e a cópia original fica em `tbsalao_antes_crm`.
+Cada registro tem `rid` (restaurante), para o uso futuro em várias casas.
+O backend PHP/MySQL (`backend/`) cuida só de login e usuários. Os dados do CRM ainda não vão para o servidor.
 
 ## Arquivos
 
-- `index.html`: telas, reservas, clientes, histórico, relatórios e login
-- `juntar.py`: gera um único arquivo .html (`python3 juntar.py saida.html`), usado no bloco do Notion
-- `manifest.webmanifest`: nome, ícones e modo de tela cheia
-- `sw.js`: serviço que permite abrir offline
-- `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`: ícones
-- `backend/`: API de login e usuários em PHP e banco MySQL (veja `backend/README.md`)
+- `index.html`: estrutura e estilos
+- `crm.js`: dados, conversão e telas
+- `acesso.js`: login, senha e usuários
+- `juntar.py`: gera um único .html (`python3 juntar.py saida.html`), usado no Notion
+- `sw.js`, `manifest.webmanifest` e ícones: instalação e uso offline. Aumente a versão em `sw.js` a cada mudança
+- `backend/`: API de login e usuários (veja `backend/README.md`)

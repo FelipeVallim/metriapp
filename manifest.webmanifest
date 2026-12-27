@@ -1,7 +1,7 @@
 {
- "name": "Tiradentes Boutique Salão",
- "short_name": "Tiradentes",
- "description": "Reservas, CRM de clientes, histórico de visitas e relatórios",
+ "name": "Center Relation Manager",
+ "short_name": "Relation",
+ "description": "Clientes, interações, tarefas, funil de eventos, campanhas, reservas e relatórios",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",

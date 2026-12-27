@@ -18,7 +18,7 @@ O servidor web deve apontar para `backend/public`. O app vai nessa mesma
 pasta. A partir da raiz do repositório:
 
 ```
-cp index.html manifest.webmanifest sw.js *.png backend/public/
+cp index.html crm.js acesso.js manifest.webmanifest sw.js *.png backend/public/
 ```
 
 Assim `src/`, `config/` e `bin/` ficam fora do alcance do navegador.
@@ -88,6 +88,14 @@ Requisitos: PHP 8.1 ou superior com `pdo_mysql` e `mbstring`, MySQL 8, Nginx ou 
    ```
 
    Apague os mais antigos que 14 dias e copie para fora da VPS.
+
+Se o banco já foi criado com o perfil `garcom`, converta antes de atualizar a API:
+
+```sql
+ALTER TABLE usuarios MODIFY perfil ENUM('dono','gerente','recepcao','garcom','atendimento') NOT NULL DEFAULT 'recepcao';
+UPDATE usuarios SET perfil='atendimento' WHERE perfil='garcom';
+ALTER TABLE usuarios MODIFY perfil ENUM('dono','gerente','recepcao','atendimento') NOT NULL DEFAULT 'recepcao';
+```
 
 ## Rotas
 
