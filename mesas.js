@@ -1,10 +1,8 @@
 /* ============================================================
-   MAPA · MODELO
-   Uma única estrutura alimenta o 2D, o 3D, as verificações e a operação:
-     D.room   {n,w,l,h,fm,fc,wc,per}  salão em metros (largura, comprimento, altura), piso e paredes
-     D.objs   itens que não são mesa: {u,k,x,y,w,d,h,r,c,m,n,s,q,lock,g}
-     D.tables mesas: os mesmos campos + id, seats, cap, ch (cadeiras), sector, area, occ, clean...
-   x,y = centro em metros; r = graus no sentido horário; u = identificador único; g = grupo.
+   MESAS
+   Lê e converte as mesas salvas neste aparelho. O app não tem mais tela de mapa, mas as posições e os objetos
+   que já existiam continuam guardados (D.room, D.objs, D.sectors), sem uso, para nada se perder.
+     D.tables mesas: {id, seats, area, occ, blk...}
    Este arquivo só define funções: usa D, S, $, toast etc. do index.html quando é chamado.
    ============================================================ */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rd = (n, p = 1000) => Math.round(n * p) / p;
@@ -126,13 +124,6 @@ function calcCap(t) {
   const all = members(t), own = m => Math.max(0, Math.min(m.cap ?? m.ch.length, chVis(m, all).length + ((m.cap ?? m.ch.length) > m.ch.length ? m.cap - m.ch.length : 0)));
   t.seats0 = t.cap ?? t.ch.length; t.seats = Math.max(1, all.reduce((s, m) => s + own(m), 0));
 }
-function setCh(t, n) { t.ch = genCh(t, clamp(n, 0, 40)); delete t.chm; delete t.cap; calcCap(t) }
-function resizeT(t, w, d) {
-  const o = CHO, ow = t.w, od = t.d; if (['round', 'square'].includes(t.sh)) w = d = Math.max(w, d);
-  t.w = rd(clamp(w, .3, 12)); t.d = rd(clamp(d, .3, 12));
-  if (t.chm) t.ch.forEach(c => { c.x = rd(c.x * (t.w / 2 + o) / (ow / 2 + o)); c.y = rd(c.y * (t.d / 2 + o) / (od / 2 + o)) }); else t.ch = genCh(t, t.ch.length);
-  calcCap(t);
-}
 function mkT(id, x, y, o = {}) {
   const t = { u: nu(), id, x, y, w: .9, d: .9, h: .75, r: 0, sh: 'round', c: '', m: 'madeira', cs: 'cadeira', cc: '', ch: [], sofa: '', seats: 4, area: 'Interno', sector: 'A', waiter: null, occ: null, clean: false, ...o };
   const n = t.st ?? 4; delete t.st; t.ch = genCh(t, n); calcCap(t); return t;
@@ -140,118 +131,16 @@ function mkT(id, x, y, o = {}) {
 const mkO = (k, x, y, o = {}) => ({ u: nu(), k, x, y, w: K[k].w, d: K[k].d, h: K[k].h, r: 0, c: '', m: K[k].m || '', n: K[k].lab || '', ...(K[k].q ? { q: K[k].q } : {}), ...o });
 const std = s => s <= 2 ? { w: .7, d: .7, sh: 'round' } : s <= 4 ? { w: .9, d: .9, sh: 'round' } : s <= 6 ? { w: 1.6, d: .9, sh: 'rect' } : { w: Math.max(2, Math.ceil((s - 2) / 2) * .6), d: 1, sh: 'rect' };
 
-/* mover, girar: mesas juntas acompanham a principal */
-const mvO = (o, dx, dy) => (isT(o) ? members(o) : [o]).forEach(m => { m.x = rd(m.x + dx); m.y = rd(m.y + dy) });
-const rtO = (o, cx, cy, a) => (isT(o) ? members(o) : [o]).forEach(m => { const p = rot(m.x - cx, m.y - cy, a); m.x = rd(cx + p[0]); m.y = rd(cy + p[1]); m.r = rd(((m.r || 0) + a) % 360 + (((m.r || 0) + a) % 360 < 0 ? 360 : 0), 10) });
 
-/* ---------- juntar e separar mesas ---------- */
 const actR = id => D.res.filter(r => r.table === id && ACT.includes(r.status));
 const durR = r => (r.dur || D.est) * M, clash = (a, b) => a.ts < b.ts + durR(b) && b.ts < a.ts + durR(a);
-function joinT(a, b) {
-  if (b.occ) { toast('Libere a ' + b.id + ' antes de juntar'); return false }
-  const A1 = actR(a.id), B = actR(b.id);
-  if (B.some(r => A1.some(q => clash(r, q)) || a.occ && r.ts < a.occ.since + a.occ.est * M)) { toast('As duas mesas têm reserva no mesmo horário. Mude uma delas antes de juntar'); return false }
-  const l = toL(a, b.x, b.y), bx = bbox(members(a).flatMap(poly).map(p => toL(a, p[0], p[1]))), bm = members(b);
-  const dr = a.r - b.r, off = { dx: rd(b.x - a.x), dy: rd(b.y - a.y), r0: b.r };
-  rtO(b, b.x, b.y, dr);
-  const bb = bbox(bm.flatMap(poly).map(p => toL(a, p[0], p[1]))), hx = (bx.x1 - bx.x0) / 2, hy = (bx.y1 - bx.y0) / 2, cx = (bx.x0 + bx.x1) / 2, cy = (bx.y0 + bx.y1) / 2, side = Math.abs(l[0] - cx) / hx >= Math.abs(l[1] - cy) / hy;
-  const bw = bb.x1 - bb.x0, bd = bb.y1 - bb.y0, bcx = (bb.x0 + bb.x1) / 2, bcy = (bb.y0 + bb.y1) / 2;
-  const tx = side ? (l[0] >= cx ? bx.x1 + bw / 2 : bx.x0 - bw / 2) : cx, ty = side ? cy : (l[1] >= cy ? bx.y1 + bd / 2 : bx.y0 - bd / 2), v = rot(tx - bcx, ty - bcy, a.r);
-  mvO(b, v[0], v[1]);
-  const flat = (b.parts || []).map(p => ({ ...p })), n = { ...b, ...off }; ['parts', 'occ', 'clean', 'cleanSince', 'waiter', 'blk'].forEach(k => delete n[k]);
-  a.parts = [...(a.parts || []), n, ...flat]; calcCap(a);
-  B.forEach(r => { r.table = a.id; r.tj = b.id }); D.tables = D.tables.filter(x => x !== b); return true;
-}
-function splitT(a) {
-  if (a.occ) { toast('Libere a mesa antes de separar'); return [] }
-  const ps = a.parts || [], out = []; delete a.parts; calcCap(a);
-  ps.forEach(p => {
-    const n = { ...p, occ: null, clean: false, waiter: a.waiter }; if (p.dx !== undefined) { n.x = rd(a.x + p.dx); n.y = rd(a.y + p.dy); n.r = p.r0 || 0 } delete n.dx; delete n.dy; delete n.r0; calcCap(n); D.tables.push(n); out.push(n);
-    D.res.forEach(r => { if (r.table === a.id && r.tj === n.id) { if (ACT.includes(r.status)) r.table = n.id; delete r.tj } })
-  });
-  D.tables.sort((x, y) => x.id.localeCompare(y.id)); return out;
-}
-
 /* ---------- áreas e praças ---------- */
-const zoneAt = (x, y) => D.objs.filter(o => ZONES.includes(o.k) && inside([x, y], poly(o))).sort((a, b) => a.w * a.d - b.w * b.d)[0];
-const areaFix = ts => (ts || D.tables).forEach(t => { const z = zoneAt(t.x, t.y); if (z && z.n) t.area = z.n });
 const sec = id => D.sectors.find(s => s.id === id), secOf = t => sec(t.sector) || { id: t.sector, n: 'Sem praça', c: '#8a8f94', w: null };
 function secFix() {
   if (!Array.isArray(D.sectors)) D.sectors = [];
   [...new Set(D.tables.map(t => t.sector))].forEach(id => { if (id && !sec(id)) D.sectors.push({ id, n: 'Praça ' + id, c: SCOL.find(c => !D.sectors.some(s => s.c === c)) || SCOL[D.sectors.length % SCOL.length], w: null }) });
   D.sectors.forEach(s => { if (s.w && !D.waiters.some(w => w.id === s.w)) s.w = null });
 }
-const newSec = () => { let i = 0; while (sec(String.fromCharCode(65 + i % 26) + (i > 25 ? Math.floor(i / 26) : ''))) i++; const id = String.fromCharCode(65 + i % 26) + (i > 25 ? Math.floor(i / 26) : ''), s = { id, n: 'Praça ' + id, c: SCOL.find(c => !D.sectors.some(z => z.c === c)) || SCOL[i % SCOL.length], w: null }; D.sectors.push(s); return s };
-const setSecW = (s, w) => { s.w = w || null; D.tables.forEach(t => { if (t.sector === s.id) t.waiter = s.w }) };
-const wload = w => { const ts = D.tables.filter(t => t.waiter === w.id), oc = ts.filter(t => t.occ); return { ts, oc, seats: ts.reduce((s, t) => s + t.seats, 0), g: oc.reduce((s, t) => s + t.occ.party, 0), over: ts.length > D.cfg.maxT || oc.reduce((s, t) => s + t.occ.party, 0) > D.cfg.maxG } };
-/* uma praça por garçom ativo, com mesas vizinhas e lugares equilibrados */
-function autoSectors() {
-  const a = D.waiters.filter(w => w.active); if (!a.length) { toast('Nenhum garçom ativo'); return false }
-  const ar = [...new Set(D.tables.map(t => t.area))], n = Math.min(a.length, D.tables.length), out = [];
-  const cutS = (l, k) => {                                               /* divide pelo lado mais comprido, em partes iguais de lugares */
-    if (k <= 1 || l.length <= 1) return out.push(l); const b = bbox(l.map(t => [t.x, t.y])), ax = b.x1 - b.x0 > b.y1 - b.y0 ? 'x' : 'y', o = ax === 'x' ? 'y' : 'x', s = [...l].sort((p, q) => Math.round((p[ax] - q[ax]) * 2) || p[o] - q[o]), tot = s.reduce((v, t) => v + t.seats, 0), k1 = Math.floor(k / 2); let c = 0, i = 0;
-    while (i < s.length - (k - k1) && (i < k1 || c + s[i].seats / 2 < tot * k1 / k)) c += s[i++].seats; cutS(s.slice(0, i), k1); cutS(s.slice(i), k - k1)
-  };
-  const tot = D.tables.reduce((s, t) => s + t.seats, 0), g = ar.map(x => D.tables.filter(t => t.area === x)).sort((p, q) => q.length - p.length);
-  if (g.length > n) cutS(D.tables, n); else { const ks = g.map(l => Math.max(1, Math.round(l.reduce((s, t) => s + t.seats, 0) / tot * n))); let df = n - ks.reduce((s, k) => s + k, 0); for (let i = 0; df && i < 99; i++) { const j = i % ks.length; if (df > 0) { ks[j]++; df-- } else if (ks[j] > 1) { ks[j]--; df++ } } g.forEach((l, i) => cutS(l, ks[i])) }
-  D.sectors = []; out.filter(l => l.length).forEach((l, i) => { const s = newSec(); l.forEach(t => { t.sector = s.id; (t.parts || []).forEach(p => p.sector = s.id) }); setSecW(s, a[i % a.length].id) }); return true;
-}
-/* mantém as praças e só troca os responsáveis */
-function distribute(q) {
-  secFix(); const a = D.waiters.filter(w => w.active); if (!a.length) return toast('Nenhum garçom ativo');
-  const ld = Object.fromEntries(a.map(w => [w.id, 0])), size = s => D.tables.filter(t => t.sector === s.id).reduce((v, t) => v + t.seats, 0);
-  D.sectors.forEach(s => { if (ld[s.w] !== undefined) ld[s.w] += size(s) });
-  [...D.sectors].sort((x, y) => size(y) - size(x)).forEach(s => { if (ld[s.w] !== undefined) return; const w = a.slice().sort((x, y) => ld[x.id] - ld[y.id])[0]; ld[w.id] += size(s); setSecW(s, w.id) });
-  D.tables.forEach(t => { if (ld[t.waiter] === undefined) t.waiter = secOf(t).w }); if (!q) toast('Praças distribuídas');
-}
-
-/* ---------- verificações ---------- */
-const obst = () => D.objs.filter(o => K[o.k].solid);
-function checks() {
-  const C = D.cfg, R = D.room, out = [], name = o => isT(o) ? 'Mesa ' + o.id : (o.n || K[o.k].n), add = (t, m, us, sv = 1) => out.push({ t, m, us, sv });
-  const T = D.tables.map(t => { const all = members(t); return { o: t, tp: all.map(poly), cp: all.flatMap(m => chVis(m, all).map(c => chPoly(m, c))) } }), O = obst().map(o => ({ o, tp: [poly(o)], cp: [] })), A1 = [...T, ...O].map(e => ({ ...e, b: bbox([...e.tp, ...e.cp].flat()) }));
-  for (let i = 0; i < A1.length; i++) for (let j = i + 1; j < A1.length; j++) {
-    const a = A1[i], b = A1[j], g = C.gap; if (a.b.x0 - g > b.b.x1 || b.b.x0 - g > a.b.x1 || a.b.y0 - g > b.b.y1 || b.b.y0 - g > a.b.y1) continue;
-    if (['parede', 'divisoria'].includes(a.o.k) && ['parede', 'divisoria'].includes(b.o.k) || a.o.g && a.o.g === b.o.g) continue;
-    const seat = o => !isT(o) && K[o.k].c === 'ass', P = a.tp.concat(a.cp), Q = b.tp.concat(b.cp);
-    if (P.some(p => Q.some(q => pen(p, q) > .04)) && !(seat(a.o) && !isT(b.o) || seat(b.o) && !isT(a.o))) { add('Itens sobrepostos', `${name(a.o)} e ${name(b.o)}`, [a.o.u, b.o.u], 2); continue }
-    if (isT(a.o) && isT(b.o)) { let m = 1e9; P.forEach(p => Q.forEach(q => m = Math.min(m, polyD(p, q)))); if (m < g - .005) add('Mesas muito próximas', `${a.o.id} e ${b.o.id}: ${fm(m)} m entre elas (mínimo ${fm(g)} m)`, [a.o.u, b.o.u]) }
-  }
-  A1.forEach(e => { const b = bbox(e.tp.flat()); if (b.x0 < -.12 || b.y0 < -.12 || b.x1 > R.w + .12 || b.y1 > R.l + .12) add('Fora do salão', name(e.o), [e.o.u], 2) });
-  D.objs.filter(o => o.k === 'porta' || o.k === 'portad').forEach(o => { const f = [{ ...o, d: .8, y: 0, x: 0 }].map(() => [[-o.w / 2 + .05, -.8], [o.w / 2 - .05, -.8], [o.w / 2 - .05, .8], [-o.w / 2 + .05, .8]].map(p => toW(o, p[0], p[1])))[0]; A1.forEach(e => { if (['parede', 'divisoria'].includes(e.o.k)) return; if ([...e.tp, ...e.cp].some(p => pen(p, f) > .08)) add('Porta obstruída', `${name(e.o)} está na frente de ${name(o)}`, [o.u, e.o.u], 2) }) });
-  const G = flow(A1); G.shut.forEach(t => add('Corredor bloqueado', `Não há passagem de ${fm(C.pass)} m até a mesa ${t.id}`, [t.u], 2));
-  G.idle.forEach(z => add('Área pouco usada', `Cerca de ${Math.round(z.a)} m² livres perto de ${fm(z.x)} × ${fm(z.y)} m`, [], 0));
-  return { list: out.sort((a, b) => b.sv - a.sv), idle: G.idle, src: G.src };
-}
-/* percorre o piso a partir das entradas, com a largura mínima de passagem */
-function flow(A1) {
-  const R = D.room, s = .2, nx = Math.ceil(R.w / s), ny = Math.ceil(R.l / s), B = new Uint8Array(nx * ny), E = new Float32Array(nx * ny).fill(9), h = D.cfg.pass / 2;
-  const paint = (P, own) => { const b = bbox(P), m = 1.6; for (let j = Math.max(0, Math.floor((b.y0 - m) / s)); j < Math.min(ny, (b.y1 + m) / s); j++) for (let i = Math.max(0, Math.floor((b.x0 - m) / s)); i < Math.min(nx, (b.x1 + m) / s); i++) { const d = ptD([(i + .5) * s, (j + .5) * s], P), k = j * nx + i; if (d < E[k]) E[k] = d; if (d < h - s * .3) B[k] = 1 } };
-  const doors = D.objs.filter(o => o.k === 'porta' || o.k === 'portad'), walls = D.objs.filter(o => o.k === 'parede' || o.k === 'divisoria');
-  A1.forEach(e => { if (walls.includes(e.o)) wallSegs(e.o, doors).forEach(g => { const c = toW(e.o, (g[0] + g[1]) / 2, 0); paint(poly({ ...e.o, x: c[0], y: c[1], w: g[1] - g[0] })) }); else[...e.tp, ...e.cp].forEach(p => paint(p)) });
-  D.objs.filter(o => K[o.k].block).forEach(o => paint(poly(o)));
-  let src = D.objs.filter(o => K[o.k].src); if (!src.length) src = doors;
-  const V = new Uint8Array(nx * ny), q = [];
-  src.forEach(o => { let best = null, bd = 1.6; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (B[k]) continue; const d = ptD([(i + .5) * s, (j + .5) * s], poly(o)); if (d < bd) { bd = d; best = k } } if (best !== null && !V[best]) { V[best] = 1; q.push(best) } });
-  for (let n = 0; n < q.length; n++) { const k = q[n], i = k % nx, j = (k - i) / nx;[[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= nx || b >= ny) return; const z = b * nx + a; if (!V[z] && !B[z]) { V[z] = 1; q.push(z) } }) }
-  const shut = !q.length ? [] : D.tables.filter(t => { const e = A1.find(z => z.o === t), P = [...e.tp, ...e.cp], b = e.b, m = h + .35; for (let j = Math.max(0, Math.floor((b.y0 - m) / s)); j < Math.min(ny, (b.y1 + m) / s); j++) for (let i = Math.max(0, Math.floor((b.x0 - m) / s)); i < Math.min(nx, (b.x1 + m) / s); i++) if (V[j * nx + i] && P.some(p => ptD([(i + .5) * s, (j + .5) * s], p) < m)) return false; return true });
-  const seen = new Uint8Array(nx * ny), idle = [];                       /* manchas longe de tudo */
-  for (let k0 = 0; k0 < nx * ny; k0++) { if (seen[k0] || E[k0] < 1.3) continue; const st = [k0]; seen[k0] = 1; let n = 0, sx = 0, sy = 0; while (st.length) { const k = st.pop(), i = k % nx, j = (k - i) / nx; n++; sx += i; sy += j;[[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= nx || b >= ny) return; const z = b * nx + a; if (!seen[z] && E[z] >= 1.3) { seen[z] = 1; st.push(z) } }) } const a = n * s * s; if (a > 5) idle.push({ a, x: sx / n * s, y: sy / n * s }) }
-  return { shut, idle, src: src.length };
-}
-/* paredes do contorno, tratadas como paredes comuns para portas, janelas e 3D */
-const perim = () => { const R = D.room, t = .15; return [{ x: R.w / 2, y: -t / 2, w: R.w + 2 * t, r: 0, e: 0 }, { x: R.w + t / 2, y: R.l / 2, w: R.l, r: 90, e: 1 }, { x: R.w / 2, y: R.l + t / 2, w: R.w + 2 * t, r: 0, e: 2 }, { x: -t / 2, y: R.l / 2, w: R.l, r: 90, e: 3 }].map(p => ({ k: 'parede', d: t, h: R.h, c: '', m: 'liso', ...p })) };
-const onWall = (w, o) => { const p = toL(w, o.x, o.y), a = Math.abs((((o.r || 0) - (w.r || 0)) % 180 + 180) % 180); return Math.abs(p[1]) < w.d / 2 + .15 && Math.abs(p[0]) < w.w / 2 && (a < 8 || a > 172) ? p[0] : null };
-function wallSegs(w, ops) {                                              /* trechos cheios da parede, sem as aberturas */
-  const cut = ops.map(o => { const p = onWall(w, o); return p === null ? null : [p - o.w / 2, p + o.w / 2] }).filter(Boolean).sort((a, b) => a[0] - b[0]); let x = -w.w / 2; const o = [];
-  cut.forEach(c => { if (c[0] > x + .01) o.push([x, c[0]]); x = Math.max(x, c[1]) }); if (x < w.w / 2 - .01) o.push([x, w.w / 2]); return o;
-}
-function snapWall(o) {
-  let best = null, bd = .55;[...D.objs.filter(w => w.k === 'parede' && w !== o), ...(D.room.per ? perim() : [])].forEach(w => { const p = toL(w, o.x, o.y); if (Math.abs(p[0]) > w.w / 2) return; if (Math.abs(p[1]) < bd) { bd = Math.abs(p[1]); best = [w, p[0]] } });
-  if (!best) return false; const w = best[0], p = toW(w, clamp(best[1], -w.w / 2 + o.w / 2, w.w / 2 - o.w / 2), 0); o.x = rd(p[0]); o.y = rd(p[1]); const fl = Math.abs(((o.r - w.r) % 360 + 360) % 360 - 180) < 60; o.r = (w.r + (fl ? 180 : 0)) % 360; if (o.k !== 'quadro') o.d = Math.max(.08, w.d); return true;
-}
-
-/* ---------- guardar, limpar e converter ---------- */
 const OPF = ['occ', 'clean', 'cleanSince', 'waiter', 'blk'];
 const layT = t => { const o = { ...t }; OPF.forEach(k => delete o[k]); if (o.parts) o.parts = o.parts.map(layT); return o };
 const layNow = bg => JSON.parse(JSON.stringify({ v: 2, room: D.room, objs: D.objs, tables: D.tables.map(layT), sectors: D.sectors.map(({ w, ...s }) => s), ...(bg === false ? {} : { fbg: D.fbg }) }));
@@ -294,25 +183,6 @@ function fromV1(o, fiel) {                                                /* fie
   return { v: 2, room: { n: 'Salão', w: W, l: L1, h: 3.5, fm: 'madeira', fc: '', wc: '', per: true }, objs, tables, sectors: [], fbg: o.fbg };
 }
 
-/* ---------- modelos prontos ---------- */
-const TPL = { zero: ['Começar do zero', 'Salão vazio, só com a entrada'], cafe: ['Café da manhã', 'Mesas de 2 e 4 em volta do buffet'], almoco: ['Almoço', 'Mais lugares, mesas de 4'], jantar: ['Jantar', 'Mesas espaçadas, bar e área VIP'], evento: ['Evento', 'Redondas de 8 e palco'], casamento: ['Casamento', 'Mesa dos noivos e pista de dança'], recepcao: ['Recepção', 'Coquetel com bistrôs e lounge'], especial: ['Reunião em U', 'Mesa em U para grupos'] };
-function tplMake(k, n, w, l, h) {
-  const keep = { nid: D.nid, objs: D.objs, room: D.room }, O = [], T1 = [], room = { n, w, l, h, fm: { evento: 'carpete', casamento: 'marmore', recepcao: 'marmore', especial: 'carpete' }[k] || 'madeira', fc: '', wc: '', per: true };
-  const o = (kk, x, y, z) => { const q = mkO(kk, x, y, z); O.push(q); return q }, blk = [], hit = P => blk.some(b => polyD(P, b) < .95), R4 = (x, y, a, b) => [[x - a / 2, y - b / 2], [x + a / 2, y - b / 2], [x + a / 2, y + b / 2], [x - a / 2, y + b / 2]];
-  const put = (kk, x, y, z) => { const q = o(kk, x, y, z); blk.push(poly(q)); return q };
-  const grid = (f, gx, gy, box = {}) => {                                /* malha centralizada que desvia do que já foi colocado */
-    const x0 = box.x0 ?? .5, x1 = box.x1 ?? w - .5, y0 = box.y0 ?? .5, y1 = box.y1 ?? l - 1.7, nx = Math.floor((x1 - x0) / gx), ny = Math.floor((y1 - y0) / gy); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (x0 + x1) / 2 + (i - (nx - 1) / 2) * gx, y = (y0 + y1) / 2 + (j - (ny - 1) / 2) * gy, s = f(i, j, nx, ny); if (!s || hit(R4(x, y, s.w + .8, s.d + .8))) continue; T1.push(mkT('M' + pad(T1.length + 1), rd(x), rd(y), { area: n, sector: String.fromCharCode(65 + Math.floor(j / Math.max(1, ny / 4))), ...s })) }
-  };
-  o('entrada', w / 2, l - .5, { w: Math.min(2, w / 3) }); const pd = o('portad', w / 2, l + .075, { w: Math.min(1.6, w / 3), d: .15 }), R = (s, z) => ({ ...std(s), st: s, ...z });
-  if (k === 'cafe') { put('buffet', w / 2 - .1, 1.1, { w: Math.min(4, w * .4) }); put('bebidas', w - 1.2, .6); put('bebidas', 1.2, .6); grid((i, j) => (i + j) % 3 ? R(2, { sh: 'square' }) : R(4, { sh: 'square', w: .8, d: .8 }), 2.55, 2.05) }
-  else if (k === 'almoco') { put('aparador', 1.2, .4); put('estacao', w - 1, .45); grid(() => R(4, { sh: 'square', w: .85, d: .85 }), 2.6, 2.1) }
-  else if (k === 'jantar') { const bw = Math.min(3.6, w * .35); put('bar', bw / 2 + .4, 1, { w: bw }); for (let i = 0; i < Math.floor(bw / .75); i++) o('banqueta', .4 + .4 + i * .75, 2.1); put('aparador', w - 1.2, .4); if (w > 9 && l > 10) { o('vip', w - 2.4, 3.2, { w: 4.2, d: 3.6 }); T1.push(mkT('M01', w - 2.4, 3.2, { ...R(8), sh: 'oval', w: 2.4, d: 1.1, vip: true, area: 'Área VIP' })); blk.push(R4(w - 2.4, 3.2, 2.4, 1.9)) } put('planta', .5, l - .6); put('planta', w - .5, l - .6); grid((i, j) => (i + j) % 3 === 0 ? R(2) : (j % 3 === 2 && i % 3 === 1) ? R(6) : R(4), 2.9, 2.6) }
-  else if (k === 'evento') { put('ambiente', w / 2, 1.3, { w: w * .5, d: 2.2, n: 'Palco', c: '#7a4630' }); grid(() => ({ sh: 'round', w: 1.6, d: 1.6, st: 8 }), 3.5, 3.5, { y0: 2.8 }); put('mbuffet', 1.6, .6) }
-  else if (k === 'casamento') { const f = Math.min(w, l) * .3; T1.push(mkT('NOIVOS', w / 2, 1.3, { sh: 'rect', w: 2.4, d: .8, st: 0, vip: true, area: n, sector: 'A' })); T1[0].ch = [{ x: -.55, y: -.55, r: 0, s: 't' }, { x: .55, y: -.55, r: 0, s: 't' }]; T1[0].chm = true; calcCap(T1[0]); blk.push(R4(w / 2, 1.2, 2.6, 1.6)); put('ambiente', w / 2, 3 + f / 2 + .3, { w: f, d: f, n: 'Pista de dança', c: '#8a6a2c' }); grid(() => ({ sh: 'round', w: 1.6, d: 1.6, st: 8 }), 3.4, 3.4, { y0: .6 }); put('mbuffet', 1.7, l - .7) }
-  else if (k === 'recepcao') { put('bar', w / 2, 1.1); o('tapete', 2.4, 3.6, { w: 3.4, d: 2.8 }); put('sofa', 2.4, 2.6); put('poltrona', 1.5, 4.5, { r: 180 }); put('poltrona', 3.3, 4.5, { r: 180 }); put('planta', .6, .6); put('planta', w - .6, .6); grid((i, j) => (i + j) % 2 ? null : { sh: 'round', w: .6, d: .6, h: 1.1, st: 3, cs: 'banqueta' }, 1.9, 1.9, { y0: 2.5 }) }
-  else if (k === 'especial') { const a = Math.max(2.4, w - 6), b = Math.max(2.4, Math.min(8, l - 6)), y = 2; const mk = (id, x, yy, ww, r, sd) => { const t = mkT(id, x, yy, { sh: 'rect', w: ww, d: .8, r, st: 0, area: n, sector: 'A' }), c = Math.floor(ww / .65); t.ch = Array.from({ length: c }, (_, i) => ({ x: rd((i + .5) / c * ww - ww / 2), y: sd * (.4 + CHO), r: sd < 0 ? 0 : 180, s: sd < 0 ? 't' : 'b' })); t.chm = true; t.g = 1; calcCap(t); T1.push(t) }; mk('U1', w / 2, y, a, 0, -1); mk('U2', w / 2 - a / 2 + .4, y + .4 + b / 2, b, 90, 1); mk('U3', w / 2 + a / 2 - .4, y + .4 + b / 2, b, 90, -1); put('mbuffet', 1.6, l - .7) }
-  const r = { v: 2, room, objs: O, tables: T1, sectors: [], fbg: null }; D.nid = keep.nid + 4000; return r;
-}
 /* salão que abre no primeiro uso: 15 × 20 m, com as mesmas 29 mesas de antes */
 function layFirst() {
   const O = [], T1 = [], o = (k, x, y, z) => O.push(mkO(k, x, y, z)), t = (x, y, s, z) => T1.push(mkT('M' + pad(T1.length + 1), x, y, { ...std(s), ...(s <= 4 ? { sh: 'square', w: s <= 2 ? .7 : .85, d: s <= 2 ? .7 : .85 } : {}), st: s, ...z }));
@@ -344,49 +214,10 @@ function mapInit(raw) {
     try { JSON.parse(localStorage.getItem('tbmaps') || '[]').forEach((m, i) => { const c = layClean(m.mapa); if (c) ps.push({ id: 'p' + (now() + i + 1), nome: m.nome, em: m.em || now(), mapa: layPack({ ...c, room: { ...c.room, n: m.nome } }), vs: [] }) }) } catch (e) { }
     if (!localStorage.getItem('tbproj')) projSet(ps); D.ont = true;
   }
-  secFix(); D.sectors.forEach(s => { if (s.w) return; const n = {}; D.tables.forEach(t => { if (t.sector === s.id && t.waiter) n[t.waiter] = (n[t.waiter] || 0) + 1 }); s.w = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null }); if (!D.tables.some(t => t.waiter)) distribute(true); D.tables.forEach(calcCap);
-}
-/* ---------- mapa de 23/12 ----------
-   Usa a cópia do mapa que estava neste aparelho antes da versão nova. Sem ela, usa o mapa de fábrica daquele dia. */
-function layOntem() {
-  let o = null; try { const b = JSON.parse(localStorage.getItem('tbsalao_v1')); if (b && Array.isArray(b.tables) && b.tables.length && Array.isArray(b.floor)) o = { tables: b.tables, floor: b.floor, fbg: b.fbg && D.fbg && b.fbg.src === D.fbg.src ? null : b.fbg } } catch (e) { }
-  if (o) { const l = layClean(fromV1(o, true)); if (l) return l }
-  const w = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, y = r => 6.5 + r * 18.5, t = (i, x, r, s, area, sector) => ({ id: 'M' + pad(i), x: x + (12 - w(s)) / 2, y: y(r), seats: s, area, sector });
-  return layClean(fromV1({ floor: [{ k: 'area', x: 0, y: 0, w: 70, h: 100, n: 'Interno', c: '#0f4c6b' }, { k: 'area', x: 72, y: 0, w: 28, h: 100, n: 'Varanda', c: '#1f9d63' }, { k: 'door', x: 28, y: 95, w: 14, h: 5, n: 'Entrada' }], tables: [...[2, 2, 4, 4, 4, 4, 2, 6, 4, 4, 2, 4, 6, 4, 4, 2, 4, 4, 8, 2, 4, 6, 4, 4, 2].map((s, i) => t(i + 1, 1.5 + i % 5 * 13.7, Math.floor(i / 5), s, 'Interno', 'AABBC'[Math.floor(i / 5)])), ...[[4, 0, 0], [4, 1, 0], [2, 0, 1], [2, 1, 1]].map((v, i) => t(26 + i, 73 + v[1] * 13.5, v[2], v[0], 'Varanda', 'D'))] }, true))
-}
-/* abre o mapa de 23/12 como projeto próprio; o que estava em uso continua em Projetos, com a foto */
-function usarOntem() {
-  if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(); if (!m) return false; m.v = 2; m.room.n = n;
-  if (!projSet([...ps, { id, nome: n, em: now(), vs: [] }])) { toast('Falta espaço neste aparelho. Apague um projeto antigo'); return false } if (!layOpen(m, id)) { projSet(ps); return false } save(); return true
-}
-/* pedido do dono em 24/12: quem está com foto no mapa volta uma única vez ao mapa de 23/12 */
-function ontemUmaVez() {
-  if (D.ont) return; if (!D.fbg && !/^Sal[ãa]o da (foto|planta)/.test(D.room.n)) { D.ont = true; return } if (D.tables.some(t => t.occ)) return;
-  if (usarOntem()) { D.ont = true; save(); setTimeout(() => toast('Mapa de 23/12 de volta. O da foto está em Projetos'), 900) }
+  secFix(); D.sectors.forEach(s => { if (s.w) return; const n = {}; D.tables.forEach(t => { if (t.sector === s.id && t.waiter) n[t.waiter] = (n[t.waiter] || 0) + 1 }); s.w = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null }); D.tables.forEach(calcCap);
 }
 const layPack = l => ({ v: 2, room: l.room, objs: l.objs, tables: l.tables.map(layT), sectors: l.sectors, fbg: l.fbg });
 function layPut(l) { D.room = l.room; D.objs = l.objs; D.tables = l.tables; D.sectors = l.sectors; D.fbg = l.fbg || null; D.nid = Math.max(D.nid || 0, l.u || 0, ...items().map(o => o.u)) }
 
-/* ---------- desfazer e refazer (não mexe em ocupação nem em clientes) ---------- */
-const HU = [], HR = [];
-const snap = () => ({ l: JSON.stringify(layNow(false)), bg: D.fbg, r: D.res.map(r => [r.id, r.table, r.tj]), w: D.sectors.map(s => [s.id, s.w]) });
-function unsnap(s) {
-  const l = JSON.parse(s.l), has = new Set(l.tables.flatMap(members).map(t => t.u)); if (D.tables.some(t => t.occ && !l.tables.some(x => x.u === t.u))) { toast('Libere as mesas ocupadas antes de desfazer esta mudança'); return false }
-  const op = {}; D.tables.forEach(t => members(t).forEach(m => op[m.u] = m === t ? t : { waiter: t.waiter })); l.tables.forEach(t => { Object.assign(t, { waiter: null, occ: null, clean: false }); const o = op[t.u]; if (o) OPF.forEach(k => { if (o[k] !== undefined) t[k] = o[k] }) });
-  Object.assign(D, { room: l.room, objs: l.objs, tables: l.tables, fbg: s.bg, sectors: l.sectors.map(x => ({ ...x, w: (s.w.find(z => z[0] === x.id) || [])[1] || null })) }); s.r.forEach(a => { const r = D.res.find(x => x.id === a[0]); if (r) { r.table = a[1]; a[2] ? r.tj = a[2] : delete r.tj } }); D.res.forEach(r => { if (r.table && !tb(r.table)) r.table = null }); return true;
-}
-function ed(fn) { const s = snap(), r = fn(); if (r === false) return false; const n = snap(); if (n.l !== s.l || n.bg !== s.bg) { HU.push(s); if (HU.length > 60) HU.shift(); HR.length = 0 } return r }
-const undo = () => { const s = HU[HU.length - 1]; if (!s) return; const c = snap(); if (unsnap(s)) { HU.pop(); HR.push(c) } }, redo = () => { const s = HR[HR.length - 1]; if (!s) return; const c = snap(); if (unsnap(s)) { HR.pop(); HU.push(c) } };
-
 /* ---------- projetos e versões ---------- */
 const projGet = () => { try { const l = JSON.parse(localStorage.getItem('tbproj')); return Array.isArray(l) ? l : [] } catch (e) { return [] } }, projSet = l => { try { localStorage.setItem('tbproj', JSON.stringify(l)); return true } catch (e) { return false } };
-const projCur = l => (l || projGet()).find(p => p.id === D.proj);
-function layOpen(o, id) {                                                /* troca o mapa em uso; reservas seguem o nome da mesa */
-  const l = layClean(o); if (!l) { toast('Este mapa está incompleto ou não é do app'); return false } if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  if (id && id !== D.proj) { const ps = projGet(), c = projCur(ps); if (c) { c.mapa = layNow(); c.em = now(); if (!projSet(ps)) { toast('Sem espaço para guardar o mapa atual. Apague um projeto antigo e tente de novo'); return false } } D.proj = id }
-  layPut(l); HU.length = HR.length = 0; let k = 0; const A1 = D.res.filter(r => ACT.includes(r.status)).sort((a, b) => a.ts - b.ts);
-  A1.forEach((r, i) => { const w = r.tj || r.table || r.was; delete r.tj; let g = tb(w); if (!g) { g = D.tables.find(t => (t.parts || []).some(p => p.id === w)); if (g) r.tj = w } if (g && A1.slice(0, i).some(q => q.table === g.id && clash(q, r))) g = null; r.table = g ? g.id : null; if (g) delete r.was; else { delete r.tj; if (w) { r.was = w; k++ } } });
-  secFix(); distribute(true); S.sel = []; S.area = 'Todas'; if (k) toast(k + ' reserva(s) ficaram sem mesa: escolha outra em Reservas'); return true;
-}
-function saveVer(nota) { const ps = projGet(), p = projCur(ps); if (!p) return false; p.vs = [{ em: now(), nota: nota || '', mapa: layNow(false) }, ...(p.vs || [])].slice(0, 20); p.em = now(); return projSet(ps) }

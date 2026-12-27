@@ -1,7 +1,7 @@
 {
  "name": "Tiradentes Boutique Salão",
  "short_name": "Tiradentes",
- "description": "Reservas, mesas, fila de espera, garçons e CRM de clientes",
+ "description": "Reservas, CRM de clientes, histórico de visitas e relatórios",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",

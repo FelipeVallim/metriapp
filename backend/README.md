@@ -1,7 +1,7 @@
 # Backend: login e usuários (PHP + MySQL)
 
 Etapa 2 do plano. Esta pasta tem o banco, a API de login e o cadastro de usuários com perfis.
-Mesas, reservas, fila e clientes entram nas próximas etapas.
+Mesas, reservas e clientes entram nas próximas etapas.
 
 ## Estrutura
 
@@ -18,7 +18,7 @@ O servidor web deve apontar para `backend/public`. O app vai nessa mesma
 pasta. A partir da raiz do repositório:
 
 ```
-cp index.html manifest.webmanifest sw.js *.png backend/public/
+cp index.html mesas.js manifest.webmanifest sw.js *.png backend/public/
 ```
 
 Assim `src/`, `config/` e `bin/` ficam fora do alcance do navegador.
