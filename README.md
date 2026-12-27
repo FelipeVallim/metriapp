@@ -4,7 +4,7 @@ Center Relation Manager do Tiradentes Boutique: relacionamento com clientes, com
 
 ## Funções
 
-- Início: tarefas de hoje e atrasadas, reservas do dia, aniversários e datas de 15 dias, clientes sem visita há mais de 45 dias
+- Início: tarefas de hoje e atrasadas, reservas do dia, aniversários dos próximos 15 dias, casamentos e outras datas dos próximos 30 dias, clientes sem visita há mais de 45 dias
 - Clientes: busca, etiquetas e filtros por categoria, última visita e datas
 - Ficha: contato, preferências, restrições, datas, responsável, aceite de mensagens e linha do tempo
 - Interações: mensagem, ligação, elogio, reclamação e outros
