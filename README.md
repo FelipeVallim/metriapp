@@ -11,6 +11,8 @@ Center Relation Manager do Tiradentes Boutique: relacionamento com clientes, com
 - Tarefas com cliente, responsável e prazo
 - Funil de eventos e grupos, com valor, data e motivo da perda
 - Campanhas por filtro, com modelos `{nome}` e `{preferencia}`. O app abre o WhatsApp; quem envia é a pessoa
+- Calendário de reservas: quantidade por dia, toque no dia para ver e reservar
+- Calendário de datas comemorativas: aniversários, casamentos, outras datas dos clientes, feriados nacionais e datas do ano
 - Reservas sem mesa e sem limite de lotação: Confirmada, Na casa, Concluída
 - Relatórios de clientes, faltas, funil e campanhas
 - Importar e exportar CSV, backup completo e restauração
@@ -23,7 +25,7 @@ Center Relation Manager do Tiradentes Boutique: relacionamento com clientes, com
 |---|---|
 | Dono | tudo |
 | Gerente | tudo, menos usuários |
-| Recepção | Início, Clientes, Reservas, Tarefas e Histórico |
+| Recepção | Início, Clientes, Reservas, Tarefas, Datas e Histórico |
 | Atendimento | consulta clientes e registra interações |
 
 Com o login provisório, os perfis organizam as telas, mas não protegem os dados de quem tem conhecimento técnico.
