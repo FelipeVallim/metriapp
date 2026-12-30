@@ -96,11 +96,13 @@ Object.defineProperty(V, 'ed', { get: () => S.mode === 'edit' });
 const selO = () => (S.sel || []).map(byU).filter(Boolean), canDraw = () => ({ op: !V.ed, sect: S.sect, area: V.ed ? 'Todas' : S.area });
 function mapMount() {
   S.mode ??= 'op'; S.dim ??= '2'; S.sel ??= []; S.tool ??= 'sel';
-  $('#v').innerHTML = `<div id="mw"><div class="mt" id="mt"></div><div class="mbd"><aside id="lib" class="pn"></aside><div id="cv"><svg id="pl" role="application" aria-label="Planta do salão"><g id="wld"><g id="itm"></g><g id="ovl"></g></g></svg><canvas id="gl" hidden></canvas><div id="lb3" hidden></div><div id="qk"></div><button id="cam" data-pl="cam" title="Tirar foto e transformar em mapa" aria-label="Tirar foto e transformar em mapa">${I(IC.cam, 24)}<span>Foto vira mapa</span></button><div id="zm"></div><div id="ft"></div></div><aside id="pr" class="pn"></aside></div></div>`;
+  (S.tab === 'home' ? $('#hm') : $('#v')).innerHTML = `<div id="mw"><div class="mt" id="mt"></div><div class="mbd"><aside id="lib" class="pn"></aside><div id="cv"><svg id="pl" role="application" aria-label="Planta do salão"><g id="wld"><g id="itm"></g><g id="ovl"></g></g></svg><canvas id="gl" hidden></canvas><div id="lb3" hidden></div><div id="qk"></div><button id="cam" data-pl="cam" title="Tirar foto e transformar em mapa" aria-label="Tirar foto e transformar em mapa">${I(IC.cam, 24)}<span>Foto vira mapa</span></button><div id="zm"></div><div id="ft"></div></div><aside id="pr" class="pn"></aside></div></div>`;
   libHtml(); bindCv(); V.fit = 1; if (window.ResizeObserver) { V.ro && V.ro.disconnect(); V.ro = new ResizeObserver(() => { if (!$('#cv')) return; if (V.fit) fitView(); else view(); if (S.dim === '3') M3.draw() }); V.ro.observe($('#cv')) }
 }
 function fitView() { const c = $('#cv'); if (!c || !c.clientWidth) return; const b = V.ed && innerWidth > 900 ? 40 : 14, dn = V.ed && innerWidth <= 900 ? 92 : 36, z0 = (c.clientHeight - 16 - dn) / (D.room.l + .3), up = (D.room.w + .3) * z0 > c.clientWidth - 390 ? 66 : 16, z = Math.min((c.clientWidth - 2 * b) / (D.room.w + .3), (c.clientHeight - up - dn) / (D.room.l + .3)); V.z = clamp(z, 4, 400); V.x = (c.clientWidth - D.room.w * V.z) / 2; V.y = up + .15 * V.z + (c.clientHeight - up - dn - (D.room.l + .3) * V.z) / 2; V.fit = 1; view() }
-function view() { const g = $('#wld'); if (!g) return; g.setAttribute('transform', `translate(${V.x} ${V.y}) scale(${V.z / 100})`); const z = $('#zv'); if (z) z.textContent = Math.round(V.z / 40 * 100) + '%'; ovl() }
+function view() { const g = $('#wld'); if (!g) return; g.setAttribute('transform', `translate(${V.x} ${V.y}) scale(${V.z / 100})`); const z = $('#zv'); if (z) z.textContent = Math.round(V.z / 40 * 100) + '%'; $('#pl').style.touchAction = solto() ? 'pan-y' : ''; ovl() }
+/* no Início, com o salão inteiro na tela, o dedo rola a página; com zoom, arrasta o mapa */
+const solto = () => S.tab === 'home' && !!V.fit;
 function zoomAt(f, px, py) { const c = $('#cv'); px ??= c.clientWidth / 2; py ??= c.clientHeight / 2; const z = clamp(V.z * f, 4, 600), k = z / V.z; V.x = px - (px - V.x) * k; V.y = py - (py - V.y) * k; V.z = z; V.fit = 0; view() }
 const gridS = () => { const R1 = D.room; if (!V.ed || !D.cfg.grid || R1.w * R1.l > 900) return ''; const f = Math.max(D.cfg.step, .25); let p = ''; for (let x = f; x < R1.w - .001; x += f) p += `M${c1(x)} 0V${c1(R1.l)}`; for (let y = f; y < R1.l - .001; y += f) p += `M0 ${c1(y)}H${c1(R1.w)}`; return `<path d="${p}" stroke="${TH.fg}" opacity=".55" fill="none" ${EDGE}/>` };
 const draw2 = () => { thUse(); $('#itm').innerHTML = sPlan({ ...canDraw(), grid: gridS() }) };
@@ -178,7 +180,7 @@ function bindCv() {
     if (!P.has(e.pointerId)) return; const p = at(e); P.set(e.pointerId, p);
     if (pin && P.size >= 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; V.x += c[0] - pin.c[0]; V.y += c[1] - pin.c[1]; zoomAt(d / pin.d, c[0], c[1]); pin = { d, c }; return }
     if (!g) return; const w = wd(p); if (!g.mv && g.p && Math.hypot(p[0] - g.p[0], p[1] - g.p[1]) < (e.pointerType === 'mouse' ? 3 : 7)) return; const first = !g.mv; g.mv = 1;
-    if (g.t === 'pan') { V.x = g.v[0] + p[0] - g.p[0]; V.y = g.v[1] + p[1] - g.p[1]; V.fit = 0; view() }
+    if (g.t === 'pan') { if (solto()) return; V.x = g.v[0] + p[0] - g.p[0]; V.y = g.v[1] + p[1] - g.p[1]; V.fit = 0; view() }
     else if (g.t === 'box') { V.box = [...g.a, ...w]; ovl() }
     else if (g.t === 'zone') { V.box = [...g.a, st1(w[0]), st1(w[1])]; V.box.z = 1; ovl() }
     else if (g.t === 'ln') { V.ln = [g.a, S.tool === 'wall' ? ortho(g.a, wallPt(w)) : ortho(g.a, w)]; ovl() }
@@ -199,6 +201,7 @@ function bindCv() {
     } else if (g.t === 'chair') { const o = g.o, c = o.ch[g.i], a = toL(o, ...g.w0), b = toL(o, ...w); S.chair = { u: o.u, i: g.i }; c.x = rd(g.c0.x + b[0] - a[0]); c.y = rd(g.c0.y + b[1] - a[1]); const an = Math.atan2(c.y / o.d, c.x / o.w); c.s = Math.abs(c.x) / o.w > Math.abs(c.y) / o.d ? (c.x > 0 ? 'r' : 'l') : (c.y > 0 ? 'b' : 't'); c.r = cur(o) ? rd(Math.atan2(c.y, c.x) / DEG + 90, 10) : { t: 0, r: 90, b: 180, l: 270 }[c.s]; o.chm = true; reEl(o); ovl() }
   });
   const up = e => {
+    V.tap = e.type === 'pointerup' ? e.timeStamp : 0;
     P.delete(e.pointerId); if (pin) { if (!P.size) { pin = null; window.dg = 0 } return } if (!P.size) window.dg = 0; if (!g) return; const q = g, w = wd(at(e)); g = null; V.gd = null; if (e.type === 'pointercancel') { if (q.s && q.mv) unsnap(q.s); V.box = V.ln = null; return mapUpdate() }
     if (q.t === 'pan') { if (q.mv) return; if (q.tap) { const t = nearT(w); if (t) openTable(t.id); return } if (q.u) { pick2([q.u], S.multi); return mapUpdate() } if (q.clr) { S.sel = []; return mapUpdate() } }
     else if (q.t === 'box') { const b = V.box; V.box = null; if (!q.mv) { if (q.u) pick2([q.u], q.add); else if (!q.add) S.sel = []; return mapUpdate() } const x0 = Math.min(b[0], b[2]), x1 = Math.max(b[0], b[2]), y0 = Math.min(b[1], b[3]), y1 = Math.max(b[1], b[3]), us = items().filter(o => { const a = aabb(o); return zi(o) < 3 ? a.x0 >= x0 && a.x1 <= x1 && a.y0 >= y0 && a.y1 <= y1 : o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1 }).map(o => o.u); S.sel = q.add ? [...new Set([...S.sel, ...grp(us)])] : grp(us); mapUpdate() }
@@ -209,7 +212,7 @@ function bindCv() {
     else if (q.mv) { if (isT(q.o)) calcCap(q.o); if (ZONES.includes(q.o.k)) areaFix(); edEnd(q.s); upd() }
   };
   sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up);
-  sv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-clamp(e.deltaY, -120, 120) * (e.ctrlKey ? .01 : .0018)), p[0], p[1]); else { V.x -= e.deltaX || e.deltaY; V.y -= e.shiftKey ? 0 : e.deltaY; V.fit = 0; view() } }, { passive: false });
+  sv.addEventListener('wheel', e => { if (solto() && !e.ctrlKey) return; e.preventDefault(); const p = at(e); if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-clamp(e.deltaY, -120, 120) * (e.ctrlKey ? .01 : .0018)), p[0], p[1]); else { V.x -= e.deltaX || e.deltaY; V.y -= e.shiftKey ? 0 : e.deltaY; V.fit = 0; view() } }, { passive: false });
   sv.addEventListener('dblclick', e => { const it = e.target.closest('.it'); if (V.ed && it && innerWidth <= 900) { S.sheet = 'prop'; mapUpdate() } });
   sv.addEventListener('contextmenu', e => e.preventDefault());
   /* biblioteca: arrastar para o salão; um toque simples coloca no centro da tela */
@@ -261,7 +264,7 @@ const spin = a => { const l = selO().filter(o => !o.lock); if (!l.length) return
 function mapAct(k, v, b) {
   const l = selO(), o = l[0], E = f => { ed(f); upd() };
   if (!boss() && (k === 'editT' || k === 'mode' && v === 'edit')) return toast('Seu perfil não edita o mapa');
-  if (k === 'mode') { S.mode = v; S.sel = []; S.sheet = S.chk = S.hl = null; S.tool = 'sel'; V.fit = 1 } else if (k === 'dim') { S.dim = v; S.tool = 'sel'; V.fit = v === '2' ? 1 : V.fit } else if (k === 'area') S.area = v
+  if (k === 'mode') { S.mode = v; S.sel = []; S.sheet = S.chk = S.hl = null; S.tool = 'sel'; V.fit = 1; S.tab = v === 'edit' ? 'mapa' : 'home'; render(); return scrollTo(0, 0) } else if (k === 'dim') { S.dim = v; S.tool = 'sel'; V.fit = v === '2' ? 1 : V.fit } else if (k === 'area') S.area = v
   else if (k === 'tool') { S.tool = v; S.ruler = null; if (v === 'wall') toast('Arraste para desenhar. As pontas encaixam nas outras paredes'); if (v === 'zone') toast('Arraste para marcar o ambiente'); if (v === 'rule') toast('Arraste para medir') } else if (k === 'lib') S.sheet = S.sheet === 'lib' ? null : 'lib'; else if (k === 'sheet') S.sheet = null
   else if (k === 'prop') S.sheet = S.sheet === 'prop' ? null : 'prop'; else if (k === 'multi') { S.multi = !S.multi; if (S.multi) toast('Toque em cada item ou arraste uma caixa em volta deles') } else if (k === 'grid') D.cfg.grid = !D.cfg.grid; else if (k === 'snap') D.cfg.snap = !D.cfg.snap
   else if (k === 'undo') { undo() } else if (k === 'redo') redo(); else if (k === 'z+') return zoomAt(1.3); else if (k === 'z-') return zoomAt(1 / 1.3); else if (k === 'fit') return fitView(); else if (k === 'cam') return M3.cam(v); else if (k === 'low') S.low = !S.low

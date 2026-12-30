@@ -13,7 +13,7 @@ return{...d,st:r.status}}
 /* o perfil garçom das versões anteriores virou atendimento */
 const perfilOk=p=>p==='garcom'?'atendimento':p;
 const isOwner=()=>!!A.user&&!A.off&&(A.user.perfil==='dono'||A.user.superadmin);
-function who(){const b=$('#who');b.hidden=!A.user;b.textContent=A.user?A.user.nome.split(' ')[0]:''}
+function who(){const b=$('#who');b.hidden=!A.user;b.innerHTML=A.user?ic(ICO.more)+`<span>${esc(A.user.nome.split(' ')[0])}</span>`:''}
 function unlock(){A.lock=false;document.body.classList.remove('lock');try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}$('#auth').innerHTML='';who();S.tab=canTab(S.tab)?S.tab:firstTab();render()}
 function lockUI(h){A.lock=true;NV=[];navK='';S.tab='home';S.gid=S.cid=null;document.body.classList.add('lock');closeM();$('#auth').innerHTML='<div class="abox">'+h+'</div>'}
 const pw=(id,l,ac,x='')=>`<label for="${id}">${l}</label><div class="pw"><input id="${id}" type="password" autocomplete="${ac}" maxlength="72" required ${x}><button type="button" data-u="eye" data-for="${id}" aria-label="Mostrar ou ocultar senha">Mostrar</button></div>`;
@@ -84,7 +84,7 @@ if(id){const b={nome:n};if(!$('#u_p').disabled)b.perfil=val('u_p');const r=await
 else{const b={nome:n,email:val('u_e').trim(),perfil:val('u_p')};if(!b.email)return no('Informe o e-mail.');if(A.user.superadmin)b.restaurante_id=A.rest;const r=await api('usuarios.php','POST',b);if(r.st!==201)return no(r.erro);showTemp(n,r.senha_temporaria);loadUsers()}}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-u]');if(!b)return;const k=b.dataset.u,u=A.users&&A.users.find(x=>x.id==b.dataset.id);
 if(k==='eye'){const i=$('#'+b.dataset.for),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Ocultar':'Mostrar'}
-else if(k==='conta')openM(`<h3>${esc(A.user.nome)}</h3><p class="mu">${A.off?'Sem conexão com o servidor':esc(A.user.email)+' · '+(A.user.superadmin?'Administrador da plataforma':PF[A.user.perfil])}</p><div class="acts">${A.off?'':'<button class="btn" data-u="senha">Trocar senha</button>'}${isOwner()?'<button class="btn" data-u="equipe">Usuários</button>':''}<button class="btn d" data-u="sair">Sair</button><button class="btn" data-a="close">Fechar</button></div>`);
+else if(k==='conta')openM(`<h3>${esc(A.user.nome)}</h3><p class="mu">${A.off?'Sem conexão com o servidor':esc(A.user.email)+' · '+(A.user.superadmin?'Administrador da plataforma':PF[A.user.perfil])}</p>${outras().length?`<h4 class="sec">Outras telas</h4><div class="mn">${outras().map(t=>`<button class="btn" data-a="tab" data-v="${t}">${TABS[t]}</button>`).join('')}</div>`:''}<div class="acts" style="margin-top:16px">${A.off?'':'<button class="btn" data-u="senha">Trocar senha</button>'}<button class="btn d" data-u="sair">Sair</button><button class="btn" data-a="close">Fechar</button></div>`);
 else if(k==='senha')openM('<h3>Trocar senha</h3>'+passForm(false));
 else if(k==='equipe'){closeM();S.tab='usr';render();loadUsers()}
 else if(k==='recarregar')loadUsers();

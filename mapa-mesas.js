@@ -9,10 +9,10 @@ const status = t => t.blk && !t.occ ? 'blocked' : t.occ ? t.occ.st || 'occupied'
 const mmss = ms => { const s = Math.floor(Math.max(0, ms) / 1e3), h = Math.floor(s / 3600); return (h ? h + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) };
 /* solta as mesas de quem já concluiu, cancelou ou foi removido */
 function syncT() { (D.tables || []).forEach(t => { if (!t.occ) return; const r = D.res.find(x => x.id === t.occ.resId); if (!r || r.status !== 'chegou') { t.occ = null; t.clean = true } else { t.occ.name = r.name; t.occ.party = r.party } }) }
-const mapBusy = () => S.tab === 'mapa' && !!$('#mw') && !!(S.sheet || S.chk || S.tool && S.tool !== 'sel');
+const mapBusy = () => !!$('#mw') && !!(S.sheet || S.chk || S.tool && S.tool !== 'sel');
 const mapBack = () => { if (S.sheet) S.sheet = null; else if (S.chk) S.chk = S.hl = null; else { S.tool = 'sel'; S.ruler = null } mapUpdate() };
 const sizeMap = () => { const n = $('#nv'), s = document.documentElement.style; s.setProperty('--hh', $('header').offsetHeight + 'px'); s.setProperty('--nh', (getComputedStyle(n).position === 'fixed' ? n.offsetHeight : 0) + 'px') };
-function vMapa() { sizeMap(); document.body.classList.toggle('noed', !boss()); if (!boss()) S.mode = 'op'; if (!$('#mw')) mapMount(); mapUpdate(!!window.mapSoft) }
+function vMapa() { sizeMap(); document.body.classList.toggle('noed', !boss()); if (!boss()) S.mode = 'op'; if (!$('#mw') || S.tab === 'mapa' && $('#hm')) mapMount(); mapUpdate(!!window.mapSoft) }
 
 const toSeat = () => D.res.filter(r => ds(r.ts) === today() && ACT.includes(r.status) && !tabOf(r)).sort((a, b) => a.ts - b.ts);
 function seatR(t, r) { t.occ = { name: r.name, party: r.party, since: now(), est: r.dur || D.est, resId: r.id, guestId: r.guestId }; t.clean = false; if (r.status !== 'chegou') { r.status = 'chegou'; r.at = now() } toast(r.name + ' na mesa ' + tnames(t)) }
@@ -41,5 +41,7 @@ Object.assign(ACTS, {
   mspl: id => { if (ed(() => splitT(tb(id)).length > 0) === false) return; render(); openTable(id) }
 });
 BOSS.push('mjoin', 'mspl');
-addEventListener('resize', () => { if (S.tab === 'mapa' && !A.lock) sizeMap() });
+addEventListener('resize', () => { if ($('#mw') && !A.lock) sizeMap() });
 setInterval(() => document.querySelectorAll('.tm').forEach(e => e.textContent = mmss(now() - e.dataset.s)), 1000);
+/* o toque que abre a ficha da mesa não pode clicar também no que apareceu embaixo do dedo */
+document.addEventListener('click', e => { if (V.tap && e.timeStamp - V.tap < 400 && !e.target.closest('#mw')) { e.stopImmediatePropagation(); e.preventDefault() } V.tap = 0 }, true);

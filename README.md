@@ -8,7 +8,7 @@ Customer Relation Manager do Tiradentes Boutique: relacionamento com clientes, c
 - Clientes: busca, etiquetas e filtros por categoria, última visita e datas
 - Ficha: contato, preferências, restrições, datas, responsável, aceite de mensagens e linha do tempo
 - Interações: mensagem, ligação, elogio, reclamação e outros
-- Mapa do salão em 2D e 3D: mesas ligadas às reservas, editor, planta por foto e projetos
+- Mapa do salão no Início, em 2D e 3D: mesas ligadas às reservas, editor, planta por foto e projetos
 - Tarefas com cliente, responsável e prazo
 - Funil de eventos e grupos, com valor, data e motivo da perda
 - Campanhas por filtro, com modelos `{nome}` e `{preferencia}`. O app abre o WhatsApp; quem envia é a pessoa
@@ -28,7 +28,7 @@ Customer Relation Manager do Tiradentes Boutique: relacionamento com clientes, c
 |---|---|
 | Dono | tudo |
 | Gerente | tudo, menos usuários |
-| Recepção | Início, Clientes, Reservas, Mapa (sem editar), Tarefas, Datas e Histórico |
+| Recepção | Início com o mapa (sem editar), Clientes, Reservas, Tarefas, Datas e Histórico |
 | Atendimento | consulta clientes e registra interações |
 
 Com o login provisório, os perfis organizam as telas, mas não protegem os dados de quem tem conhecimento técnico.
