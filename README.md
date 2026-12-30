@@ -8,7 +8,7 @@ Customer Relation Manager do Tiradentes Boutique: relacionamento com clientes, c
 - Clientes: busca, etiquetas e filtros por categoria, última visita e datas
 - Ficha: contato, preferências, restrições, datas, responsável, aceite de mensagens e linha do tempo
 - Interações: mensagem, ligação, elogio, reclamação e outros
-- Mapa do salão no Início, em 2D e 3D: tocar na mesa faz a reserva dela, editor, planta por foto e projetos
+- Mapa do salão no Início, em 2D e 3D: tocar na mesa faz a reserva dela, editor e projetos
 - Tarefas com cliente, responsável e prazo
 - Funil de eventos e grupos, com valor, data e motivo da perda
 - Campanhas por filtro, com modelos `{nome}` e `{preferencia}`. O app abre o WhatsApp; quem envia é a pessoa
@@ -49,7 +49,7 @@ O backend PHP/MySQL (`backend/`) cuida só de login e usuários. Os dados do CRM
 
 - `index.html`: estrutura e estilos
 - `crm.js`: dados, conversão e telas
-- `mapa-modelo.js`, `mapa-editor.js`, `mapa-3d.js`, `mapa-planta.js`, `mapa.css`: mapa do salão
+- `mapa-modelo.js`, `mapa-editor.js`, `mapa-3d.js`, `mapa.css`: mapa do salão
 - `mapa-mesas.js`: liga as mesas aos clientes e às reservas
 - `acesso.js`: login, senha e usuários
 - `juntar.py`: gera um único .html (`python3 juntar.py saida.html`), usado no Notion

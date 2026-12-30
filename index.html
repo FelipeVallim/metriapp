@@ -59,7 +59,7 @@ label{display:block;font-size:13.5px;color:var(--mu);margin:10px 0 3px}input,sel
 </style><link rel="stylesheet" href="mapa.css"></head><body class="lock">
 <header><div class="top"><button id="bk" class="bk" data-back hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Voltar</button><h1>Customer Relation Manager<small>Tiradentes Boutique</small></h1><button id="who" data-u="conta" aria-label="Minha conta e outras telas" hidden></button></div><nav id="nv" aria-label="Telas"></nav></header>
 <div id="auth"><span class="mu">Abrindo...</span></div><main id="v"></main><div id="modal"></div><div id="toast" role="status"></div>
-<script src="crm.js"></script><script src="acesso.js"></script><script src="mapa-modelo.js"></script><script src="mapa-editor.js"></script><script src="mapa-3d.js"></script><script src="mapa-planta.js"></script><script src="mapa-mesas.js"></script>
+<script src="crm.js"></script><script src="acesso.js"></script><script src="mapa-modelo.js"></script><script src="mapa-editor.js"></script><script src="mapa-3d.js"></script><script src="mapa-mesas.js"></script>
 <script>
 loadData();mapaPadrao();boot();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
