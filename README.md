@@ -1,6 +1,6 @@
 # metriapp
 
-Center Relation Manager do Tiradentes Boutique: relacionamento com clientes, com reservas, tarefas, eventos e campanhas.
+Customer Relation Manager do Tiradentes Boutique: relacionamento com clientes, com reservas, tarefas, eventos e campanhas.
 
 ## Funções
 

@@ -1,6 +1,6 @@
 /* ============================================================
    MAPA · MESAS E CLIENTES
-   Liga o mapa ao Center Relation Manager. A mesa ocupada aponta para uma reserva "Na casa" (occ.resId):
+   Liga o mapa ao Customer Relation Manager. A mesa ocupada aponta para uma reserva "Na casa" (occ.resId):
    concluir a visita em qualquer tela libera a mesa, e liberar a mesa conclui a visita.
    ============================================================ */
 const L = { free: 'Disponível', reserved: 'Reservada', occupied: 'Ocupada', waiting: 'Aguardando atendimento', bill: 'Aguardando conta', cleaning: 'Em limpeza', blocked: 'Bloqueada' };

@@ -1,5 +1,5 @@
 /* ============================================================
-   CENTER RELATION MANAGER
+   CUSTOMER RELATION MANAGER
    Tudo gira em torno do cliente. Os dados ficam em D, salvos no aparelho (chave tbsalao):
      guests clientes · res reservas · log visitas · inter interações · tasks tarefas · deals funil · camps campanhas · tpl modelos
    Cada registro leva rid (restaurante), já pensando em mais de uma casa.
