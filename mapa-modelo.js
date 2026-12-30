@@ -337,10 +337,10 @@ const CFG0 = { gap: .4, pass: .9, step: .1, grid: true, snap: true, maxT: 8, max
 function mapInit(raw) {
   D.cfg = { ...CFG0, ...D.cfg };
   if (D.v !== 2) {
-    const old = D.tables, l = layClean(raw && Array.isArray(D.floor) ? { tables: D.tables, floor: D.floor, fbg: D.fbg } : raw && Array.isArray(D.tables) ? { tables: D.tables, floor: [] } : layFirst());
+    const old = D.tables, l = layClean(raw && Array.isArray(D.floor) ? { tables: D.tables, floor: D.floor, fbg: D.fbg } : raw && Array.isArray(D.tables) ? { tables: D.tables, floor: [] } : { ...layOntem(), v: 2 });
     if (raw) { try { localStorage.setItem('tbsalao_v1', raw) } catch (e) { } if (!l) setTimeout(() => toast('Não consegui converter o mapa antigo. Uma cópia dele ficou guardada neste aparelho'), 800) }
     layPut(l || layClean(layFirst())); D.tables.forEach(t => { const o = raw && old.find(x => x.id === t.id); if (o) OPF.forEach(k => { if (o[k] !== undefined) t[k] = o[k] }) }); delete D.floor; D.v = 2;
-    D.proj = 'p' + now(); let ps = [{ id: D.proj, nome: raw ? 'Meu salão' : 'Salão principal', em: now(), vs: [] }]; D.room.n = ps[0].nome;
+    D.proj = 'p' + now(); let ps = [{ id: D.proj, nome: raw ? 'Meu salão' : 'Mapa de 23/12', em: now(), vs: [] }]; D.room.n = ps[0].nome;
     try { JSON.parse(localStorage.getItem('tbmaps') || '[]').forEach((m, i) => { const c = layClean(m.mapa); if (c) ps.push({ id: 'p' + (now() + i + 1), nome: m.nome, em: m.em || now(), mapa: layPack({ ...c, room: { ...c.room, n: m.nome } }), vs: [] }) }) } catch (e) { }
     if (!localStorage.getItem('tbproj')) projSet(ps); D.ont = true;
   }
@@ -348,22 +348,24 @@ function mapInit(raw) {
 }
 /* ---------- mapa de 23/12 ----------
    Usa a cópia do mapa que estava neste aparelho antes da versão nova. Sem ela, usa o mapa de fábrica daquele dia. */
-function layOntem() {
-  let o = null; try { const b = JSON.parse(localStorage.getItem('tbsalao_v1')); if (b && Array.isArray(b.tables) && b.tables.length && Array.isArray(b.floor)) o = { tables: b.tables, floor: b.floor, fbg: b.fbg && D.fbg && b.fbg.src === D.fbg.src ? null : b.fbg } } catch (e) { }
+function layOntem(img) {                                                 /* img: traz também a planta que estava de fundo */
+  let o = null; try { const b = JSON.parse(localStorage.getItem('tbsalao_v1')); if (b && Array.isArray(b.tables) && b.tables.length && Array.isArray(b.floor)) o = { tables: b.tables, floor: b.floor, fbg: !img && b.fbg && D.fbg && b.fbg.src === D.fbg.src ? null : b.fbg } } catch (e) { }
   if (o) { const l = layClean(fromV1(o, true)); if (l) return l }
   const w = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, y = r => 6.5 + r * 18.5, t = (i, x, r, s, area, sector) => ({ id: 'M' + pad(i), x: x + (12 - w(s)) / 2, y: y(r), seats: s, area, sector });
   return layClean(fromV1({ floor: [{ k: 'area', x: 0, y: 0, w: 70, h: 100, n: 'Interno', c: '#0f4c6b' }, { k: 'area', x: 72, y: 0, w: 28, h: 100, n: 'Varanda', c: '#1f9d63' }, { k: 'door', x: 28, y: 95, w: 14, h: 5, n: 'Entrada' }], tables: [...[2, 2, 4, 4, 4, 4, 2, 6, 4, 4, 2, 4, 6, 4, 4, 2, 4, 4, 8, 2, 4, 6, 4, 4, 2].map((s, i) => t(i + 1, 1.5 + i % 5 * 13.7, Math.floor(i / 5), s, 'Interno', 'AABBC'[Math.floor(i / 5)])), ...[[4, 0, 0], [4, 1, 0], [2, 0, 1], [2, 1, 1]].map((v, i) => t(26 + i, 73 + v[1] * 13.5, v[2], v[0], 'Varanda', 'D'))] }, true))
 }
 /* abre o mapa de 23/12 como projeto próprio; o que estava em uso continua em Projetos, com a foto */
-function usarOntem() {
+function usarOntem(img) {
   if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(); if (!m) return false; m.v = 2; m.room.n = n;
+  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(img); if (!m) return false; m.v = 2; m.room.n = n;
   if (!projSet([...ps, { id, nome: n, em: now(), vs: [] }])) { toast('Falta espaço neste aparelho. Apague um projeto antigo'); return false } if (!layOpen(m, id)) { projSet(ps); return false } save(); return true
 }
-/* pedido do dono em 24/12: quem está com foto no mapa volta uma única vez ao mapa de 23/12 */
-function ontemUmaVez() {
-  if (D.ont) return; if (!D.fbg && !/^Sal[ãa]o da (foto|planta)/.test(D.room.n)) { D.ont = true; return } if (D.tables.some(t => t.occ)) return;
-  if (usarOntem()) { D.ont = true; save(); setTimeout(() => toast('Mapa de 23/12 de volta. O da foto está em Projetos'), 900) }
+/* pedido do dono em 30/12: o mapa de 23/12 é o mapa do app. Troca uma única vez por aparelho; o que estava em uso fica em Projetos */
+function mapa23() {
+  if (ls('tbm23') || D.tables.some(t => t.occ)) return;
+  if (D.room.n === 'Mapa de 23/12') { const m = D.fbg ? null : layOntem(true); if (m && m.fbg) { D.fbg = m.fbg; save() } }
+  else if (!usarOntem(true)) return;
+  ls('tbm23', '1');
 }
 const layPack = l => ({ v: 2, room: l.room, objs: l.objs, tables: l.tables.map(layT), sectors: l.sectors, fbg: l.fbg });
 function layPut(l) { D.room = l.room; D.objs = l.objs; D.tables = l.tables; D.sectors = l.sectors; D.fbg = l.fbg || null; D.nid = Math.max(D.nid || 0, l.u || 0, ...items().map(o => o.u)) }
