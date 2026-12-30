@@ -60,3 +60,4 @@ body.wide main{max-width:none;padding:0}
 /* mapa dentro do Início: ocupa quase a tela toda e deixa aparecer o começo dos cartões */
 body.hm main{max-width:none;padding:0 0 calc(90px + env(safe-area-inset-bottom,0px))}#hc{max-width:1100px;margin:auto;padding:16px 14px 0}
 .hm #mw{height:clamp(590px,calc(100dvh - var(--hh,70px) - var(--nh,0px) - env(safe-area-inset-top,0px) - 64px),900px);border-bottom:1px solid var(--bd)}.hm #cam{display:none}
+.tag.me{background:#2f6fdc;color:#fff;font-weight:700;margin:3px 0}.sheet .big1.p{margin-top:12px}
