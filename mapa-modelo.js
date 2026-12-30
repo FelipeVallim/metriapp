@@ -274,9 +274,9 @@ function layClean(o) {
   const b = o.fbg; return { room, objs, tables, sectors, u, fbg: b && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.src) ? { src: b.src, op: N(b.op, .1, 1, .6) } : null };
 }
 /* versão 1: posições em % da tela, sem medidas. Vira 20 × 15 m (15 × 15,75 m no celular) e pode ser ajustado em Salão */
-function fromV1(o, fiel) {                                                /* fiel: mesmas proporções da tela de antes */
+function fromV1(o, fiel) {                                                /* fiel: mesmas proporções da tela de antes ('pe': as do celular) */
   if (!Array.isArray(o.tables) || !Array.isArray(o.floor)) return null;
-  const mob = matchMedia('(max-width:600px)').matches, W = fiel ? 13 : mob ? 15 : 20, L1 = fiel ? (mob ? 13.65 : 9.75) : mob ? 15.75 : 15, sw1 = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, ks = .56, WD = ['rect', 'oval', 'soft'];
+  const mob = matchMedia('(max-width:600px)').matches, W = fiel ? 13 : mob ? 15 : 20, L1 = fiel ? (mob || fiel === 'pe' ? 13.65 : 9.75) : mob ? 15.75 : 15, sw1 = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, ks = .56, WD = ['rect', 'oval', 'soft'];
   const M1 = { area: 'ambiente', wall: 'parede', door: 'porta', win: 'janela', bar3: 'balcao', room: 'cozinha', stair: 'escada', sofa: 'sofa', plant: 'planta', text: 'texto', cut: 'recorte' };
   let u = 0; const objs = [];
   o.floor.forEach(i => {
@@ -313,34 +313,41 @@ function tplMake(k, n, w, l, h) {
   else if (k === 'especial') { const a = Math.max(2.4, w - 6), b = Math.max(2.4, Math.min(8, l - 6)), y = 2; const mk = (id, x, yy, ww, r, sd) => { const t = mkT(id, x, yy, { sh: 'rect', w: ww, d: .8, r, st: 0, area: n, sector: 'A' }), c = Math.floor(ww / .65); t.ch = Array.from({ length: c }, (_, i) => ({ x: rd((i + .5) / c * ww - ww / 2), y: sd * (.4 + CHO), r: sd < 0 ? 0 : 180, s: sd < 0 ? 't' : 'b' })); t.chm = true; t.g = 1; calcCap(t); T1.push(t) }; mk('U1', w / 2, y, a, 0, -1); mk('U2', w / 2 - a / 2 + .4, y + .4 + b / 2, b, 90, 1); mk('U3', w / 2 + a / 2 - .4, y + .4 + b / 2, b, 90, -1); put('mbuffet', 1.6, l - .7) }
   const r = { v: 2, room, objs: O, tables: T1, sectors: [], fbg: null }; D.nid = keep.nid + 4000; return r;
 }
-/* salão que abre no primeiro uso: 15 × 20 m, com as mesmas 29 mesas de antes */
+/* mapa padrão do salão, copiado do mapa que o dono montou (print de 30/12): 16 mesas, balcão e entrada.
+   Cada mesa: nome, x, y e largura em % da planta, proporção largura/altura, lugares e praça. */
+const PADRAO = [
+  ['M04', 31.1, 5.1, 10.0, 1, 4, 'A'],
+  ['M05', 54.0, 5.7, 10.0, 1, 4, 'A'],
+  ['M07', 46.1, 66.2, 8.9, 1, 2, 'A'],
+  ['M08', 32.1, 27.5, 12.1, 1.610, 6, 'A'],
+  ['M12', 8.9, 23.3, 10.5, 0.285, 4, 'B'],
+  ['M13', 30.5, 44.5, 12.3, 1.311, 6, 'B'],
+  ['M16', 3.3, 65.3, 8.9, 1, 2, 'B'],
+  ['M17', 16.1, 64.8, 10.0, 1, 4, 'B'],
+  ['M18', 30.3, 65.9, 10.0, 1, 4, 'B'],
+  ['M21', 2.5, 80.6, 10.0, 1, 4, 'C'],
+  ['M22', 15.3, 80.1, 12.1, 1.610, 6, 'C'],
+  ['M24', 44.1, 80.9, 9.6, 1, 4, 'C'],
+  ['M26', 78.1, 8.3, 10.0, 1, 4, 'D'],
+  ['M27', 78.5, 30.8, 10.0, 1, 4, 'D'],
+  ['M28', 80.5, 70.7, 9.0, 1, 2, 'D'],
+  ['M29', 79.3, 50.1, 8.9, 1, 2, 'D']
+];
 function layFirst() {
-  const O = [], T1 = [], o = (k, x, y, z) => O.push(mkO(k, x, y, z)), t = (x, y, s, z) => T1.push(mkT('M' + pad(T1.length + 1), x, y, { ...std(s), ...(s <= 4 ? { sh: 'square', w: s <= 2 ? .7 : .85, d: s <= 2 ? .7 : .85 } : {}), st: s, ...z }));
-  o('ambiente', 7.5, 8.8, { w: 15, d: 12, n: 'Interno' }); o('externa', 7.5, 17.4, { w: 15, d: 5.2, n: 'Varanda' });
-  o('cozinha', 2.2, 1.4, { w: 4.4, d: 2.8 }); o('banheiro', 13.6, 1.4, { w: 2.8, d: 2.8 });
-  o('parede', 4.4, 1.4, { w: 2.8, r: 90 }); o('parede', 2.2, 2.8, { w: 4.4 }); o('porta', 3.5, 2.8, { d: .15 }); o('parede', 12.2, 1.4, { w: 2.8, r: 90 }); o('parede', 13.6, 2.8, { w: 2.8 }); o('porta', 12.2, 1.7, { d: .15, r: 90 });
-  o('parede', 7.5, 14.8, { w: 15 }); o('portad', 7.5, 14.8, { d: .15 }); o('janela', 3.2, 14.8, { w: 2.2, d: .15 }); o('janela', 11.8, 14.8, { w: 2.2, d: .15 });
-  o('bar', 8.3, 1, { w: 4.4 }); for (let i = 0; i < 5; i++) o('banqueta', 6.7 + i * .8, 2.15, { r: 180 });
-  o('entrada', 7.5, 19.5, { w: 2.2 }); o('portad', 7.5, 20.075, { d: .15 }); o('estacao', .35, 6.9, { r: 270 }); o('aparador', 14.7, 9.4, { r: 90 });
-  [[.5, 14.2], [14.5, 14.2], [.6, 19.3], [14.4, 19.3], [5, .5]].forEach(p => o('planta', p[0], p[1])); o('tapete', 7.5, 10.8, { w: 4.6, d: 2.6, c: '#a98468' });[[3.1, 5.3], [9, 5.3], [12, 5.3], [3.1, 9.7], [9.3, 9.7], [12.2, 9.7]].forEach(p => o('luminaria', p[0], p[1]));
-  const z = (s, a) => ({ sector: s, area: a || 'Interno' });
-  [1.5, 4.5, 7.5, 10.5, 13.4].forEach((x, i) => t(x, 4.25, [2, 2, 4, 4, 4][i], z(i < 3 ? 'A' : 'B')));
-  [1.7, 4.6, 7.5, 10.5, 13.3].forEach((x, i) => t(x, 6.4, [4, 2, 6, 4, 4][i], { ...z(i < 3 ? 'A' : 'B') }));
-  [1.7, 4.5, 7.5, 10.5, 13.1].forEach((x, i) => t(x, 8.55, [2, 4, 4, 4, 2][i], z(i < 2 ? 'C' : 'B')));
-  [1.7, 4.4, 7.5, 11, 13.3].forEach((x, i) => t(x, 10.8, [4, 4, 8, 4, 2][i], { ...z(i < 2 ? 'C' : 'D'), ...(i === 2 ? { sh: 'rect', w: 2.4, d: 1.1, vip: true } : {}) }));
-  [1.7, 4.6, 7.5, 10.4, 13.2].forEach((x, i) => t(x, 13.05, [4, 4, 4, 6, 2][i], { ...z(i < 3 ? 'C' : 'D') }));
-  [2.2, 4.9, 10.1, 12.8].forEach((x, i) => t(x, 17.2, [4, 4, 2, 2][i], { ...z('E', 'Varanda'), sh: 'square', w: .8, d: .8 }));
-  T1[4].acc = true; return { v: 2, room: { n: 'Tiradentes', w: 15, l: 20, h: 3.5, fm: 'madeira', fc: '', wc: '', per: true }, objs: O, tables: T1, sectors: [], fbg: null };
+  const floor = [{ k: 'area', x: 0, y: 0, w: 70, h: 100, n: 'Interno', c: '#0f4c6b' }, { k: 'area', x: 72, y: 0, w: 28, h: 100, n: 'Varanda', c: '#1f9d63' }, { k: 'bar3', x: 59.5, y: 21.4, w: 10.4, h: 53.1, n: 'Balcão' }, { k: 'door', x: 28, y: 95, w: 14, h: 5, n: 'Entrada' }];
+  const l = fromV1({ floor, tables: PADRAO.map(([id, x, y, w, r, seats, sector]) => ({ id, x, y, w, r, seats, sector, sh: r === 1 ? 'square' : 'rect', area: sector === 'D' ? 'Varanda' : 'Interno' })) }, 'pe'); l.room.n = 'Mapa padrão';
+  l.tables.filter(t => t.seats === 6).forEach(t => { t.ch = [-1, 1].flatMap(v => [-1, 0, 1].map(i => ({ x: rd(i * t.w / 3), y: rd(v * (t.d / 2 + CHO)), r: v < 0 ? 0 : 180, s: v < 0 ? 't' : 'b' }))); t.chm = true });
+  return l;
 }
 const CFG0 = { gap: .4, pass: .9, step: .1, grid: true, snap: true, maxT: 8, maxG: 28 };
 /* chamado uma vez ao abrir o app, depois de ler o que estava salvo */
 function mapInit(raw) {
   D.cfg = { ...CFG0, ...D.cfg };
   if (D.v !== 2) {
-    const old = D.tables, l = layClean(raw && Array.isArray(D.floor) ? { tables: D.tables, floor: D.floor, fbg: D.fbg } : raw && Array.isArray(D.tables) ? { tables: D.tables, floor: [] } : { ...layOntem(), v: 2 });
+    const old = D.tables, l = layClean(raw && Array.isArray(D.floor) ? { tables: D.tables, floor: D.floor, fbg: D.fbg } : raw && Array.isArray(D.tables) ? { tables: D.tables, floor: [] } : layFirst());
     if (raw) { try { localStorage.setItem('tbsalao_v1', raw) } catch (e) { } if (!l) setTimeout(() => toast('Não consegui converter o mapa antigo. Uma cópia dele ficou guardada neste aparelho'), 800) }
     layPut(l || layClean(layFirst())); D.tables.forEach(t => { const o = raw && old.find(x => x.id === t.id); if (o) OPF.forEach(k => { if (o[k] !== undefined) t[k] = o[k] }) }); delete D.floor; D.v = 2;
-    D.proj = 'p' + now(); let ps = [{ id: D.proj, nome: raw ? 'Meu salão' : 'Mapa de 23/12', em: now(), vs: [] }]; D.room.n = ps[0].nome;
+    D.proj = 'p' + now(); let ps = [{ id: D.proj, nome: raw ? 'Meu salão' : 'Mapa padrão', em: now(), vs: [] }]; D.room.n = ps[0].nome;
     try { JSON.parse(localStorage.getItem('tbmaps') || '[]').forEach((m, i) => { const c = layClean(m.mapa); if (c) ps.push({ id: 'p' + (now() + i + 1), nome: m.nome, em: m.em || now(), mapa: layPack({ ...c, room: { ...c.room, n: m.nome } }), vs: [] }) }) } catch (e) { }
     if (!localStorage.getItem('tbproj')) projSet(ps); D.ont = true;
   }
@@ -348,24 +355,26 @@ function mapInit(raw) {
 }
 /* ---------- mapa de 23/12 ----------
    Usa a cópia do mapa que estava neste aparelho antes da versão nova. Sem ela, usa o mapa de fábrica daquele dia. */
-function layOntem(img) {                                                 /* img: traz também a planta que estava de fundo */
-  let o = null; try { const b = JSON.parse(localStorage.getItem('tbsalao_v1')); if (b && Array.isArray(b.tables) && b.tables.length && Array.isArray(b.floor)) o = { tables: b.tables, floor: b.floor, fbg: !img && b.fbg && D.fbg && b.fbg.src === D.fbg.src ? null : b.fbg } } catch (e) { }
+function layOntem() {
+  let o = null; try { const b = JSON.parse(localStorage.getItem('tbsalao_v1')); if (b && Array.isArray(b.tables) && b.tables.length && Array.isArray(b.floor)) o = { tables: b.tables, floor: b.floor, fbg: b.fbg && D.fbg && b.fbg.src === D.fbg.src ? null : b.fbg } } catch (e) { }
   if (o) { const l = layClean(fromV1(o, true)); if (l) return l }
   const w = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, y = r => 6.5 + r * 18.5, t = (i, x, r, s, area, sector) => ({ id: 'M' + pad(i), x: x + (12 - w(s)) / 2, y: y(r), seats: s, area, sector });
   return layClean(fromV1({ floor: [{ k: 'area', x: 0, y: 0, w: 70, h: 100, n: 'Interno', c: '#0f4c6b' }, { k: 'area', x: 72, y: 0, w: 28, h: 100, n: 'Varanda', c: '#1f9d63' }, { k: 'door', x: 28, y: 95, w: 14, h: 5, n: 'Entrada' }], tables: [...[2, 2, 4, 4, 4, 4, 2, 6, 4, 4, 2, 4, 6, 4, 4, 2, 4, 4, 8, 2, 4, 6, 4, 4, 2].map((s, i) => t(i + 1, 1.5 + i % 5 * 13.7, Math.floor(i / 5), s, 'Interno', 'AABBC'[Math.floor(i / 5)])), ...[[4, 0, 0], [4, 1, 0], [2, 0, 1], [2, 1, 1]].map((v, i) => t(26 + i, 73 + v[1] * 13.5, v[2], v[0], 'Varanda', 'D'))] }, true))
 }
 /* abre o mapa de 23/12 como projeto próprio; o que estava em uso continua em Projetos, com a foto */
-function usarOntem(img) {
+function usarOntem() {
   if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(img); if (!m) return false; m.v = 2; m.room.n = n;
+  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(); if (!m) return false; m.v = 2; m.room.n = n;
   if (!projSet([...ps, { id, nome: n, em: now(), vs: [] }])) { toast('Falta espaço neste aparelho. Apague um projeto antigo'); return false } if (!layOpen(m, id)) { projSet(ps); return false } save(); return true
 }
-/* pedido do dono em 30/12: o mapa de 23/12 é o mapa do app. Troca uma única vez por aparelho; o que estava em uso fica em Projetos */
-function mapa23() {
-  if (ls('tbm23') || D.tables.some(t => t.occ)) return;
-  if (D.room.n === 'Mapa de 23/12') { const m = D.fbg ? null : layOntem(true); if (m && m.fbg) { D.fbg = m.fbg; save() } }
-  else if (!usarOntem(true)) return;
-  ls('tbm23', '1');
+/* pedido do dono em 30/12: todos passam a usar o mapa padrão. Troca uma única vez por aparelho; o mapa que estava em uso fica em Projetos */
+function mapaPadrao() {
+  if (ls('tbpadrao')) return; const old = D.tables.filter(t => t.occ); if (old.some(t => now() - t.occ.since < 864e5)) return;
+  if (D.room.n !== 'Mapa padrão' || D.tables.length !== PADRAO.length) {
+    const ps = projGet(), id = 'p' + now(), oc = old.map(t => [t, t.occ]); if (!projSet([...ps, { id, nome: 'Mapa padrão', em: now(), vs: [] }])) return;
+    oc.forEach(([t]) => { t.occ = null }); if (!layOpen(layFirst(), id)) { oc.forEach(([t, o]) => { t.occ = o }); projSet(ps); return } save();
+  }
+  ls('tbpadrao', '1');
 }
 const layPack = l => ({ v: 2, room: l.room, objs: l.objs, tables: l.tables.map(layT), sectors: l.sectors, fbg: l.fbg });
 function layPut(l) { D.room = l.room; D.objs = l.objs; D.tables = l.tables; D.sectors = l.sectors; D.fbg = l.fbg || null; D.nid = Math.max(D.nid || 0, l.u || 0, ...items().map(o => o.u)) }
