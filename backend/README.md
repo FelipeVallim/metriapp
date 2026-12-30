@@ -18,7 +18,7 @@ O servidor web deve apontar para `backend/public`. O app vai nessa mesma
 pasta. A partir da raiz do repositório:
 
 ```
-cp index.html crm.js acesso.js manifest.webmanifest sw.js *.png backend/public/
+cp index.html *.js *.css manifest.webmanifest *.png backend/public/
 ```
 
 Assim `src/`, `config/` e `bin/` ficam fora do alcance do navegador.
