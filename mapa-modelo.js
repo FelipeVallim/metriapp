@@ -361,13 +361,7 @@ function layOntem() {
   const w = s => s <= 2 ? 9 : s <= 4 ? 10 : 12, y = r => 6.5 + r * 18.5, t = (i, x, r, s, area, sector) => ({ id: 'M' + pad(i), x: x + (12 - w(s)) / 2, y: y(r), seats: s, area, sector });
   return layClean(fromV1({ floor: [{ k: 'area', x: 0, y: 0, w: 70, h: 100, n: 'Interno', c: '#0f4c6b' }, { k: 'area', x: 72, y: 0, w: 28, h: 100, n: 'Varanda', c: '#1f9d63' }, { k: 'door', x: 28, y: 95, w: 14, h: 5, n: 'Entrada' }], tables: [...[2, 2, 4, 4, 4, 4, 2, 6, 4, 4, 2, 4, 6, 4, 4, 2, 4, 4, 8, 2, 4, 6, 4, 4, 2].map((s, i) => t(i + 1, 1.5 + i % 5 * 13.7, Math.floor(i / 5), s, 'Interno', 'AABBC'[Math.floor(i / 5)])), ...[[4, 0, 0], [4, 1, 0], [2, 0, 1], [2, 1, 1]].map((v, i) => t(26 + i, 73 + v[1] * 13.5, v[2], v[0], 'Varanda', 'D'))] }, true))
 }
-/* abre o mapa de 23/12 como projeto próprio; o que estava em uso continua em Projetos, com a foto */
-function usarOntem() {
-  if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  const ps = projGet(), id = 'p' + now(), n = 'Mapa de 23/12', m = layOntem(); if (!m) return false; m.v = 2; m.room.n = n;
-  if (!projSet([...ps, { id, nome: n, em: now(), vs: [] }])) { toast('Falta espaço neste aparelho. Apague um projeto antigo'); return false } if (!layOpen(m, id)) { projSet(ps); return false } save(); return true
-}
-/* pedido do dono em 30/12: todos passam a usar o mapa padrão. Troca uma única vez por aparelho; o mapa que estava em uso fica em Projetos */
+/* pedido do dono em 30/12: todos passam a usar o mapa padrão. Troca uma única vez por aparelho; o mapa que estava em uso fica em Escolha o mapa */
 function mapaPadrao() {
   if (ls('tbpadrao')) return; const old = D.tables.filter(t => t.occ); if (old.some(t => now() - t.occ.since < 864e5)) return;
   if (D.room.n !== 'Mapa padrão' || D.tables.length !== PADRAO.length) {
@@ -390,12 +384,12 @@ function unsnap(s) {
 function ed(fn) { const s = snap(), r = fn(); if (r === false) return false; const n = snap(); if (n.l !== s.l || n.bg !== s.bg) { HU.push(s); if (HU.length > 60) HU.shift(); HR.length = 0 } return r }
 const undo = () => { const s = HU[HU.length - 1]; if (!s) return; const c = snap(); if (unsnap(s)) { HU.pop(); HR.push(c) } }, redo = () => { const s = HR[HR.length - 1]; if (!s) return; const c = snap(); if (unsnap(s)) { HR.pop(); HU.push(c) } };
 
-/* ---------- projetos e versões ---------- */
+/* ---------- mapas salvos e versões ---------- */
 const projGet = () => { try { const l = JSON.parse(localStorage.getItem('tbproj')); return Array.isArray(l) ? l : [] } catch (e) { return [] } }, projSet = l => { try { localStorage.setItem('tbproj', JSON.stringify(l)); return true } catch (e) { return false } };
 const projCur = l => (l || projGet()).find(p => p.id === D.proj);
 function layOpen(o, id) {                                                /* troca o mapa em uso; reservas seguem o nome da mesa */
   const l = layClean(o); if (!l) { toast('Este mapa está incompleto ou não é do app'); return false } if (D.tables.some(t => t.occ)) { toast('Libere as mesas ocupadas antes de trocar de mapa'); return false }
-  if (id && id !== D.proj) { const ps = projGet(), c = projCur(ps); if (c) { c.mapa = layNow(); c.em = now(); if (!projSet(ps)) { toast('Sem espaço para guardar o mapa atual. Apague um projeto antigo e tente de novo'); return false } } D.proj = id }
+  if (id && id !== D.proj) { const ps = projGet(), c = projCur(ps); if (c) { c.mapa = layNow(); c.em = now(); if (!projSet(ps)) { toast('Sem espaço para guardar o mapa atual. Exclua um mapa antigo e tente de novo'); return false } } D.proj = id }
   layPut(l); HU.length = HR.length = 0; let k = 0; const A1 = D.res.filter(r => ACT.includes(r.status)).sort((a, b) => a.ts - b.ts);
   A1.forEach((r, i) => { const w = r.tj || r.table || r.was; delete r.tj; let g = tb(w); if (!g) { g = D.tables.find(t => (t.parts || []).some(p => p.id === w)); if (g) r.tj = w } if (g && A1.slice(0, i).some(q => q.table === g.id && clash(q, r))) g = null; r.table = g ? g.id : null; if (g) delete r.was; else { delete r.tj; if (w) { r.was = w; k++ } } });
   secFix(); S.sel = []; S.area = 'Todas'; if (k) toast(k + ' reserva(s) ficaram sem mesa: escolha outra em Reservas'); return true;

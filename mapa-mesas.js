@@ -53,3 +53,9 @@ addEventListener('resize', () => { if ($('#mw') && !A.lock) sizeMap() });
 setInterval(() => document.querySelectorAll('.tm').forEach(e => e.textContent = mmss(now() - e.dataset.s)), 1000);
 /* o toque que abre a ficha da mesa não pode clicar também no que apareceu embaixo do dedo */
 document.addEventListener('click', e => { if (V.tap && e.timeStamp - V.tap < 400 && !e.target.closest('#mw')) { e.stopImmediatePropagation(); e.preventDefault() } V.tap = 0 }, true);
+/* backup: o mapa dele entra em uso e os salvos se somam aos deste aparelho; nenhum mapa daqui é apagado */
+function restMapas(o) {
+  const igualA = (m, ps) => ps.some(p => p.mapa && igual(p.mapa, m));
+  if (o.mapa) { if (igual(layNow(), o.mapa)) { layPut(o.mapa); secFix(); HU.length = HR.length = 0; const c = projCur(); if (c) D.room.n = c.nome } else { const ps = projGet(), id = 'p' + now(), n = nomeLivre(o.mapa.room.n || 'Mapa do backup', ps); if (projSet([...ps, { id, nome: n, em: now(), vs: [] }]) && layOpen({ ...o.mapa, v: 2 }, id)) D.room.n = n; else projSet(ps) } }
+  const ps = projGet(); (o.mapas || []).forEach((m, i) => { if (!igualA(m.mapa, ps) && !igual(layNow(), m.mapa)) ps.push({ id: 'p' + (now() + i + 1), nome: nomeLivre(m.nome, ps), em: m.em, mapa: { ...m.mapa, v: 2 }, vs: [] }) }); if (!projSet(ps)) toast('Faltou espaço para os mapas salvos do backup');
+}
